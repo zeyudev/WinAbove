@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "WinAbove (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "WinAbove (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

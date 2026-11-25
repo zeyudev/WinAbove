@@ -1,0 +1,54 @@
+# Visual Studio
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.VC.opendb
+*.ide/
+ipch/
+*.binlog
+
+# Build results / MSIX packaging
+[Aa]rtifacts/
+[Aa]pp[Pp]ackages/
+[Bb]undle[Aa]rtifacts/
+[Pp]ackages/
+*.msix
+*.msixbundle
+*.msixupload
+*.appx
+*.appxbundle
+*.appxupload
+*.nupkg
+*.snupkg
+
+# Signing and keys
+*.pfx
+*.snk
+*.cer
+
+# Publish profiles
+*.pubxml.user
+Properties/PublishProfiles/*.pubxml.user
+
+# Test / coverage
+[Tt]est[Rr]esult*/
+*.coverage
+*.coveragexml
+
+# IDEs
+.vscode/
+.idea/
+
+# Windows shell
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+$null
