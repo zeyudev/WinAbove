@@ -13,7 +13,6 @@ public sealed class SettingsService
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinAbove", "settings.json");
 
     private readonly string _filePath;
-    private readonly JsonSerializerOptions _options = new() { WriteIndented = true };
 
     public SettingsService(string? filePath = null)
     {
@@ -30,7 +29,7 @@ public sealed class SettingsService
                 return new AppSettings();
             }
 
-            AppSettings settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_filePath)) ?? new AppSettings();
+            AppSettings settings = JsonSerializer.Deserialize(File.ReadAllText(_filePath), AppSettingsJsonContext.Default.AppSettings) ?? new AppSettings();
             if (settings.SettingsVersion < AppSettings.CurrentSettingsVersion)
             {
                 Migrate(settings);
@@ -96,7 +95,7 @@ public sealed class SettingsService
                 Directory.CreateDirectory(directory);
             }
 
-            File.WriteAllText(_filePath, JsonSerializer.Serialize(settings, _options));
+            File.WriteAllText(_filePath, JsonSerializer.Serialize(settings, AppSettingsJsonContext.Default.AppSettings));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
