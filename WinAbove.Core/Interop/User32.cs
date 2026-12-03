@@ -68,6 +68,7 @@ public static partial class User32
     public const int SWP_NOSIZE = 0x0001;
     public const int SWP_NOMOVE = 0x0002;
     public const int SWP_NOACTIVATE = 0x0010;
+    public const int SWP_NOREDRAW = 0x0008;
 
     // LoadImage
     public const uint IMAGE_ICON = 1;
@@ -128,6 +129,7 @@ public static partial class User32
     public const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
     public const uint EVENT_SYSTEM_MENUPOPUPSTART = 0x0006;
     public const uint EVENT_SYSTEM_MENUPOPUPEND = 0x0007;
+    public const uint EVENT_SYSTEM_MOVESIZEEND = 0x000B;
     public const uint EVENT_OBJECT_INVOKED = 0x800D;
     public const uint EVENT_OBJECT_DESTROY = 0x8001;
     public const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;

@@ -2,6 +2,7 @@
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using WinRT.Interop;
 using WinAbove.Core.Interop;
@@ -110,13 +111,13 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
-        _window.Closed += (_, _) => Shutdown();
+        _window.AppWindow.Closing += OnAppWindowClosing;
         _window.Activate();
 
         HostWindow = WindowNative.GetWindowHandle(_window);
         MessageSource.Attach(HostWindow);
 
-        _trayIcon.Clicked += (_, _) => ToggleWindowPicking();
+        _trayIcon.Clicked += (_, _) => ShowHostWindow();
         _trayIcon.OpenSettingsRequested += (_, _) => ShowHostWindow();
         _trayIcon.PickWindowRequested += (_, _) => StartWindowPicking();
         _trayIcon.UnpinAllRequested += (_, _) => Above.UnpinAll();
@@ -125,6 +126,18 @@ public partial class App : Application
 
         ApplyHotKeyRegistration();
         ApplySystemMenuRegistration();
+    }
+
+    /// <summary>标题栏关闭按钮：隐藏到托盘，真正退出只由托盘菜单触发。</summary>
+    private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_shuttingDown)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        sender.Hide();
     }
 
     /// <summary>退出前解除所有置顶并释放托盘、钩子与消息子类化。</summary>
@@ -235,17 +248,6 @@ public partial class App : Application
         }
 
         User32.SetForegroundWindow(HostWindow);
-    }
-
-    private void ToggleWindowPicking()
-    {
-        if (_windowPicker.IsPicking)
-        {
-            _windowPicker.Confirm();
-            return;
-        }
-
-        StartWindowPicking();
     }
 
     private void OnHotKeyActivated() => ToggleLastActiveWindow();

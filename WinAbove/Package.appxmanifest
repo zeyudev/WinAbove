@@ -11,8 +11,8 @@
 
   <Identity
     Name="16129d88-51b5-451d-85df-ce319648f449"
-    Publisher="CN=Lenovo"
-    Version="1.0.0.0" />
+    Publisher="CN=T-T"
+    Version="1.0.7.0" />
 
   <mp:PhoneIdentity PhoneProductId="16129d88-51b5-451d-85df-ce319648f449" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

@@ -59,8 +59,7 @@ public sealed class WindowMessageSource : IDisposable
 
     private nint Dispatch(nint hwnd, uint msg, nint wParam, nint lParam)
     {
-        MessageHandler[] handlers = [.. _handlers];
-        foreach (MessageHandler handler in handlers)
+        foreach (MessageHandler handler in _handlers)
         {
             if (handler(hwnd, msg, wParam, lParam))
             {

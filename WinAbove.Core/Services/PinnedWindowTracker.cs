@@ -6,15 +6,15 @@ using WinAbove.Core.Interop;
 namespace WinAbove.Core.Services;
 
 /// <summary>
-/// 通过 WinEvent 钩子跟踪被置顶窗口的位置变化与销毁。
-/// Track / Untrack / 事件回调都必须发生在安装钩子的线程上（要求带消息循环，即 UI 线程）。
+/// 通过 WinEvent 跟踪被置顶窗口的位置变化与销毁，事件只按已跟踪窗口过滤。
+/// 与 PowerToys AlwaysOnTop 一致：LOCATIONCHANGE 实时跟随，MOVESIZEEND 收尾校正。
 /// </summary>
 public sealed class PinnedWindowTracker
 {
     private readonly HashSet<nint> _trackedWindows = [];
     private readonly object _sync = new();
-    private readonly User32.WinEventProc _winEventCallback;
-    private nint _hook;
+    private readonly User32.WinEventProc _callback;
+    private readonly List<nint> _hooks = [];
 
     /// <summary>被跟踪窗口移动 / 改变大小。</summary>
     public event Action<nint>? WindowChanged;
@@ -24,7 +24,7 @@ public sealed class PinnedWindowTracker
 
     public PinnedWindowTracker()
     {
-        _winEventCallback = OnWinEvent;
+        _callback = OnWinEvent;
     }
 
     public void Track(nint windowHandle)
@@ -37,7 +37,7 @@ public sealed class PinnedWindowTracker
         lock (_sync)
         {
             _trackedWindows.Add(windowHandle);
-            EnsureHook();
+            EnsureHooks();
         }
     }
 
@@ -47,37 +47,50 @@ public sealed class PinnedWindowTracker
         {
             if (_trackedWindows.Remove(windowHandle) && _trackedWindows.Count == 0)
             {
-                ReleaseHook();
+                RemoveHooks();
             }
         }
     }
 
-    private void EnsureHook()
+    private void EnsureHooks()
     {
-        if (_hook != 0)
+        if (_hooks.Count != 0)
         {
             return;
         }
 
-        _hook = User32.SetWinEventHook(
-            User32.EVENT_OBJECT_DESTROY,
+        uint[] events =
+        [
             User32.EVENT_OBJECT_LOCATIONCHANGE,
-            0,
-            Marshal.GetFunctionPointerForDelegate(_winEventCallback),
-            0,
-            0,
-            User32.WINEVENT_OUTOFCONTEXT | User32.WINEVENT_SKIPOWNPROCESS);
+            User32.EVENT_OBJECT_DESTROY,
+            User32.EVENT_SYSTEM_MOVESIZEEND,
+        ];
+
+        foreach (uint evt in events)
+        {
+            nint hook = User32.SetWinEventHook(
+                evt,
+                evt,
+                0,
+                Marshal.GetFunctionPointerForDelegate(_callback),
+                0,
+                0,
+                User32.WINEVENT_OUTOFCONTEXT | User32.WINEVENT_SKIPOWNPROCESS);
+            if (hook != 0)
+            {
+                _hooks.Add(hook);
+            }
+        }
     }
 
-    private void ReleaseHook()
+    private void RemoveHooks()
     {
-        if (_hook == 0)
+        foreach (nint hook in _hooks)
         {
-            return;
+            User32.UnhookWinEvent(hook);
         }
 
-        User32.UnhookWinEvent(_hook);
-        _hook = 0;
+        _hooks.Clear();
     }
 
     private void OnWinEvent(nint hook, uint evt, nint hwnd, int idObject, int idChild, uint thread, uint time)
@@ -99,7 +112,7 @@ public sealed class PinnedWindowTracker
                 _trackedWindows.Remove(hwnd);
                 if (_trackedWindows.Count == 0)
                 {
-                    ReleaseHook();
+                    RemoveHooks();
                 }
             }
         }
@@ -108,7 +121,7 @@ public sealed class PinnedWindowTracker
         {
             WindowClosed?.Invoke(hwnd);
         }
-        else
+        else if (evt is User32.EVENT_OBJECT_LOCATIONCHANGE or User32.EVENT_SYSTEM_MOVESIZEEND)
         {
             WindowChanged?.Invoke(hwnd);
         }

@@ -9,7 +9,7 @@ namespace WinAbove;
 
 /// <summary>
 /// 把置顶状态映射为「每窗口一个」的 Win32 边框覆盖层，并跟随窗口移动/销毁；
-/// 同时负责选取阶段的预览边框。WinEvent 回调先合并到 UI 线程再更新覆盖层。
+/// 同时负责选取阶段的预览边框。窗口跟踪事件合并到 UI 线程后再刷新覆盖层。
 /// </summary>
 public sealed class OverlayManager
 {
@@ -19,6 +19,8 @@ public sealed class OverlayManager
     private readonly DispatcherQueue _dispatcher;
     private readonly HashSet<nint> _pendingRefresh = [];
     private readonly Dictionary<nint, BorderOverlayService> _overlays = [];
+    private readonly DispatcherQueueTimer _refreshTimer;
+    private readonly DispatcherQueueTimer _pollTimer;
     private BorderOverlayService? _preview;
 
     public OverlayManager(AboveService Above, PinnedWindowTracker tracker, AppSettings settings, DispatcherQueue dispatcher)
@@ -27,9 +29,18 @@ public sealed class OverlayManager
         _tracker = tracker;
         _settings = settings;
         _dispatcher = dispatcher;
+        _refreshTimer = dispatcher.CreateTimer();
+        _refreshTimer.Interval = TimeSpan.FromMilliseconds(16);
+        _refreshTimer.IsRepeating = false;
+        _refreshTimer.Tick += OnRefreshTimerTick;
+        _pollTimer = dispatcher.CreateTimer();
+        _pollTimer.Interval = TimeSpan.FromMilliseconds(100);
+        _pollTimer.IsRepeating = true;
+        _pollTimer.Tick += OnPollTimerTick;
+        _pollTimer.Start();
     }
 
-    /// <summary>订阅事件；须在 UI 线程调用（WinEvent 钩子要求宿主线程有消息循环）。</summary>
+    /// <summary>订阅置顶状态事件；须在 UI 线程调用。</summary>
     public void Initialize()
     {
         _Above.WindowPinned += OnWindowPinned;
@@ -146,21 +157,42 @@ public sealed class OverlayManager
 
         lock (_pendingRefresh)
         {
-            if (!_pendingRefresh.Add(window))
-            {
-                return; // 已有待处理刷新，丢弃高频重复事件
-            }
+            _pendingRefresh.Add(window);
         }
 
-        _dispatcher.TryEnqueue(() =>
+        if (!_refreshTimer.IsRunning)
         {
-            lock (_pendingRefresh)
-            {
-                _pendingRefresh.Remove(window);
-            }
+            _refreshTimer.Start();
+        }
+    }
 
+    private void OnRefreshTimerTick(DispatcherQueueTimer timer, object args)
+    {
+        timer.Stop();
+        nint[] windows;
+        lock (_pendingRefresh)
+        {
+            windows = [.. _pendingRefresh];
+            _pendingRefresh.Clear();
+        }
+
+        foreach (nint window in windows)
+        {
             RefreshOverlay(window);
-        });
+        }
+    }
+
+    private void OnPollTimerTick(DispatcherQueueTimer timer, object args)
+    {
+        foreach (nint window in _overlays.Keys)
+        {
+            RefreshOverlay(window);
+        }
+
+        if (_preview is not null)
+        {
+            _preview.Refresh();
+        }
     }
 
     private void OnWindowClosedFromHook(nint window)

@@ -105,6 +105,9 @@ public sealed class WindowPickerService
             return;
         }
 
+        // 光标只在轮询里重新断言；不要在每个低级鼠标消息里 SetCursor，
+        // 否则拖动窗口时全局钩子会把所有鼠标事件拖到 UI 线程并造成明显延迟。
+        User32.SetCursor(CrossCursor);
         if (!User32.GetCursorPos(out POINT cursor))
         {
             UpdateCandidate(0);
@@ -136,7 +139,6 @@ public sealed class WindowPickerService
     {
         if (nCode >= User32.HC_ACTION && _active is { IsPicking: true } picker)
         {
-            User32.SetCursor(CrossCursor);
             switch ((int)wParam)
             {
                 case User32.WM_LBUTTONDOWN:

@@ -17,7 +17,7 @@ public sealed class BorderOverlayService
     private const uint DIB_RGB_COLORS = 0;
     private const byte AC_SRC_OVER = 0;
     private const byte AC_SRC_ALPHA = 1;
-    private const uint PositionFlags = (uint)(User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
+    private const uint PositionFlags = (uint)(User32.SWP_NOREDRAW | User32.SWP_NOACTIVATE);
 
     private static readonly User32.WndProc OverlayWindowProcedure = DefWindowProcShim;
     private static readonly nint ModuleHandle = User32.GetModuleHandle(0);
@@ -29,6 +29,8 @@ public sealed class BorderOverlayService
     private unsafe uint* _bits;
     private int _width;
     private int _height;
+    private bool _visible;
+    private bool _styleDirty;
     private byte _red = 0x00;
     private byte _green = 0x78;
     private byte _blue = 0xD4;
@@ -75,6 +77,7 @@ public sealed class BorderOverlayService
 
         _thicknessPx = Math.Clamp(settings.BorderThicknessPx, 1, 10);
         _alphaPercent = Math.Clamp(settings.BorderOpacityPercent, 0, 100);
+        _styleDirty = true;
         Repaint();
     }
 
@@ -90,6 +93,7 @@ public sealed class BorderOverlayService
 
         _thicknessPx = 3;
         _alphaPercent = 70;
+        _styleDirty = true;
         Repaint();
     }
 
@@ -112,23 +116,40 @@ public sealed class BorderOverlayService
         // 与 PowerToys 一致：外扩 thickness 后整体内收 1px，让边框贴住窗口、不留缝隙。
         int width = bounds.Width + (thickness * 2) - 2;
         int height = bounds.Height + (thickness * 2) - 2;
-        EnsureSurface(width, height);
+        bool surfaceChanged = _dib == 0 || _width != width || _height != height || _styleDirty;
+        if (surfaceChanged)
+        {
+            EnsureSurface(width, height);
+            _styleDirty = false;
+        }
 
         POINT destination = new(bounds.Left - thickness + 1, bounds.Top - thickness + 1);
         POINT source = default;
         SIZE size = new(width, height);
         var blend = new BLENDFUNCTION(AC_SRC_OVER, 0, 255, AC_SRC_ALPHA);
+        bool updated = true;
+        int updateError = 0;
 
-        nint screenDc = User32.GetDC(0);
-        bool updated = User32.UpdateLayeredWindow(_hwnd, screenDc, ref destination, ref size, _memoryDc, ref source, 0, ref blend, User32.ULW_ALPHA);
-        int updateError = Marshal.GetLastWin32Error();
-        User32.ReleaseDC(0, screenDc);
+        // 只有尺寸或样式变化才重传整张位图；拖动时只移动窗口，避免逐帧全量重绘。
+        if (surfaceChanged)
+        {
+            nint screenDc = User32.GetDC(0);
+            updated = User32.UpdateLayeredWindow(_hwnd, screenDc, ref destination, ref size, _memoryDc, ref source, 0, ref blend, User32.ULW_ALPHA);
+            updateError = Marshal.GetLastWin32Error();
+            User32.ReleaseDC(0, screenDc);
+        }
 
-        // SetWindowPos(hwnd, 目标窗口) 实际把覆盖层放到目标“之下”；
-        // 必须用 HWND_Above 才能保证边框压在目标窗口之上。
-        bool positioned = User32.SetWindowPos(_hwnd, User32.HWND_Above, 0, 0, 0, 0, PositionFlags);
+        // 与 PowerToys 一致：把覆盖层放在目标窗口紧后面（边框仍在四周可见），
+        // 避免每次移动都修改 Z-Order，减少快速拖动时的拖影和闪烁。
+        bool positioned = User32.SetWindowPos(_hwnd, _target, destination.X, destination.Y, width, height, PositionFlags);
         int positionError = Marshal.GetLastWin32Error();
-        bool shown = User32.ShowWindow(_hwnd, User32.SW_SHOWNOACTIVATE);
+
+        bool shown = true;
+        if (!_visible)
+        {
+            shown = User32.ShowWindow(_hwnd, User32.SW_SHOWNOACTIVATE);
+            _visible = true;
+        }
 
         if (!_logged)
         {
@@ -156,6 +177,8 @@ public sealed class BorderOverlayService
         {
             User32.ShowWindow(_hwnd, User32.SW_HIDE);
         }
+
+        _visible = false;
     }
 
     /// <summary>销毁覆盖层窗口与 GDI 资源。</summary>
@@ -169,6 +192,8 @@ public sealed class BorderOverlayService
         }
 
         _target = 0;
+        _visible = false;
+        _styleDirty = false;
     }
 
     private static bool RegisterWindowClass()
