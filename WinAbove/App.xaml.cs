@@ -123,11 +123,7 @@ public partial class App : Application
         _trayIcon.UnpinAllRequested += (_, _) => Above.UnpinAll();
         _trayIcon.ExitRequested += (_, _) => Shutdown();
 
-        // 托盘图标创建成功才隐藏窗口；失败时保留窗口，避免出现“双击后毫无反应”。
-        if (_trayIcon.Attach(HostWindow, "WinAbove", IconPath))
-        {
-            _window.AppWindow.Hide();
-        }
+        _trayIcon.Attach(HostWindow, "WinAbove", IconPath);
 
         ApplyHotKeyRegistration();
         ApplySystemMenuRegistration();
