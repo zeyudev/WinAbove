@@ -113,7 +113,6 @@ public partial class App : Application
         _window = new MainWindow();
         _window.AppWindow.Closing += OnAppWindowClosing;
         _window.Activate();
-        _window.AppWindow.Hide();
 
         HostWindow = WindowNative.GetWindowHandle(_window);
         MessageSource.Attach(HostWindow);
@@ -123,7 +122,12 @@ public partial class App : Application
         _trayIcon.PickWindowRequested += (_, _) => StartWindowPicking();
         _trayIcon.UnpinAllRequested += (_, _) => Above.UnpinAll();
         _trayIcon.ExitRequested += (_, _) => Shutdown();
-        _trayIcon.Attach(HostWindow, "WinAbove", IconPath);
+
+        // 托盘图标创建成功才隐藏窗口；失败时保留窗口，避免出现“双击后毫无反应”。
+        if (_trayIcon.Attach(HostWindow, "WinAbove", IconPath))
+        {
+            _window.AppWindow.Hide();
+        }
 
         ApplyHotKeyRegistration();
         ApplySystemMenuRegistration();

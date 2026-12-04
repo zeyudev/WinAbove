@@ -51,6 +51,10 @@ public sealed class TrayIconService : IDisposable
 
         _hostWindow = hostWindow;
         _icon = TrayIconFactory.CreateIcon(iconPath);
+        if (_icon == 0)
+        {
+            return false;
+        }
 
         Shell32.NOTIFYICONDATA iconData = CreateIconData(tooltip);
         iconData.uFlags = Shell32.NIF_MESSAGE | Shell32.NIF_ICON | Shell32.NIF_TIP | Shell32.NIF_SHOWTIP;

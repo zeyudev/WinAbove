@@ -12,7 +12,7 @@
   <Identity
     Name="16129d88-51b5-451d-85df-ce319648f449"
     Publisher="CN=WinAbove"
-    Version="1.0.9.0" />
+    Version="1.0.10.0" />
 
   <mp:PhoneIdentity PhoneProductId="16129d88-51b5-451d-85df-ce319648f449" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
