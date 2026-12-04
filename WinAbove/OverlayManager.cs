@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Microsoft.UI.Dispatching;
 using WinAbove.Core.Models;
 using WinAbove.Core.Services;
@@ -107,16 +106,6 @@ public sealed class OverlayManager
 
     private void OnWindowPinned(nint window)
     {
-        try
-        {
-            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinAbove", "border-debug.log");
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.AppendAllText(path, DateTime.Now.ToString("HH:mm:ss.fff") + $" OnWindowPinned=0x{window:X} borderEnabled={_settings.BorderEnabled}{Environment.NewLine}");
-        }
-        catch
-        {
-        }
-
         ResolveBorderColor();
         _tracker.Track(window);
         BorderOverlayService overlay = new();

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using WinAbove.Core.Interop;
 using WinAbove.Core.Models;
@@ -18,10 +17,12 @@ public sealed class BorderOverlayService
     private const byte AC_SRC_OVER = 0;
     private const byte AC_SRC_ALPHA = 1;
     private const uint PositionFlags = (uint)(User32.SWP_NOREDRAW | User32.SWP_NOACTIVATE);
+    private const long ContinuousRefreshMs = 50;
 
     private static readonly User32.WndProc OverlayWindowProcedure = DefWindowProcShim;
     private static readonly nint ModuleHandle = User32.GetModuleHandle(0);
-    private static readonly bool ClassRegistered = RegisterWindowClass();
+
+    static BorderOverlayService() => RegisterWindowClass();
 
     private nint _hwnd;
     private nint _memoryDc;
@@ -37,25 +38,13 @@ public sealed class BorderOverlayService
     private int _thicknessPx = 8;
     private int _alphaPercent = 100;
     private nint _target;
-    private bool _logged;
-
-    private static string DebugLogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WinAbove",
-        "border-debug.log");
-
-    private static void Log(string message)
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(DebugLogPath)!);
-            File.AppendAllText(DebugLogPath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
-        }
-        catch
-        {
-            // 诊断日志失败不影响功能。
-        }
-    }
+    private long _lastRefreshTick;
+    private int _insetLeft;
+    private int _insetTop;
+    private int _insetRight;
+    private int _insetBottom;
+    private int _frameWidth;
+    private int _frameHeight;
 
     /// <summary>绑定目标窗口并显示边框。</summary>
     public void Attach(nint target)
@@ -102,11 +91,10 @@ public sealed class BorderOverlayService
     {
         if (_hwnd == 0 || _target == 0)
         {
-            Log("Refresh skipped: hwnd or target is zero");
             return;
         }
 
-        if (User32.IsIconic(_target) || !WindowInfo.TryGetBounds(_target, out RECT bounds))
+        if (User32.IsIconic(_target) || !TryGetFrameBounds(out RECT bounds))
         {
             Hide();
             return;
@@ -127,48 +115,64 @@ public sealed class BorderOverlayService
         POINT source = default;
         SIZE size = new(width, height);
         var blend = new BLENDFUNCTION(AC_SRC_OVER, 0, 255, AC_SRC_ALPHA);
-        bool updated = true;
-        int updateError = 0;
 
         // 只有尺寸或样式变化才重传整张位图；拖动时只移动窗口，避免逐帧全量重绘。
         if (surfaceChanged)
         {
             nint screenDc = User32.GetDC(0);
-            updated = User32.UpdateLayeredWindow(_hwnd, screenDc, ref destination, ref size, _memoryDc, ref source, 0, ref blend, User32.ULW_ALPHA);
-            updateError = Marshal.GetLastWin32Error();
+            User32.UpdateLayeredWindow(_hwnd, screenDc, ref destination, ref size, _memoryDc, ref source, 0, ref blend, User32.ULW_ALPHA);
             User32.ReleaseDC(0, screenDc);
         }
 
         // 与 PowerToys 一致：把覆盖层放在目标窗口紧后面（边框仍在四周可见），
         // 避免每次移动都修改 Z-Order，减少快速拖动时的拖影和闪烁。
-        bool positioned = User32.SetWindowPos(_hwnd, _target, destination.X, destination.Y, width, height, PositionFlags);
-        int positionError = Marshal.GetLastWin32Error();
+        User32.SetWindowPos(_hwnd, _target, destination.X, destination.Y, width, height, PositionFlags);
 
-        bool shown = true;
         if (!_visible)
         {
-            shown = User32.ShowWindow(_hwnd, User32.SW_SHOWNOACTIVATE);
+            User32.ShowWindow(_hwnd, User32.SW_SHOWNOACTIVATE);
             _visible = true;
         }
+    }
 
-        if (!_logged)
+    /// <summary>
+    /// 取目标可见边界。连续刷新（拖动中）时 DWM 的扩展边框可能滞后于窗口真实位置，
+    /// 因此改用 GetWindowRect 加缓存的边框内缩量；静止或尺寸变化后重新向 DWM 取值。
+    /// </summary>
+    private bool TryGetFrameBounds(out RECT bounds)
+    {
+        bounds = default;
+        if (!User32.GetWindowRect(_target, out RECT window))
         {
-            _logged = true;
-            uint firstPixel = 0;
-            nint bitsPointer = 0;
-            unsafe
-            {
-                bitsPointer = (nint)_bits;
-                if (_bits is not null)
-                {
-                    firstPixel = _bits[0];
-                }
-            }
-
-            Log($"target=0x{_target:X} hwnd=0x{_hwnd:X} bounds=({bounds.Left},{bounds.Top},{bounds.Right},{bounds.Bottom}) size={width}x{height} "
-                + $"dib=0x{_dib:X} bits=0x{bitsPointer:X} firstPixel=0x{firstPixel:X8} "
-                + $"ULW={updated}/{updateError} SetPos={positioned}/{positionError} Show={shown}");
+            return false;
         }
+
+        long now = Environment.TickCount64;
+        bool continuous = now - _lastRefreshTick < ContinuousRefreshMs;
+        _lastRefreshTick = now;
+        if (continuous && _frameWidth == window.Width && _frameHeight == window.Height)
+        {
+            bounds = new RECT { Left = window.Left + _insetLeft, Top = window.Top + _insetTop, Right = window.Right - _insetRight, Bottom = window.Bottom - _insetBottom };
+            return bounds.Right > bounds.Left && bounds.Bottom > bounds.Top;
+        }
+
+        _insetLeft = _insetTop = _insetRight = _insetBottom = 0;
+        if (DwmApi.DwmGetWindowAttribute(_target, DwmApi.DWMWA_EXTENDED_FRAME_BOUNDS, out bounds, (uint)Marshal.SizeOf<RECT>()) == 0
+            && bounds.Right > bounds.Left && bounds.Bottom > bounds.Top)
+        {
+            _insetLeft = bounds.Left - window.Left;
+            _insetTop = bounds.Top - window.Top;
+            _insetRight = window.Right - bounds.Right;
+            _insetBottom = window.Bottom - bounds.Bottom;
+        }
+        else
+        {
+            bounds = window;
+        }
+
+        _frameWidth = window.Width;
+        _frameHeight = window.Height;
+        return true;
     }
 
     public void Hide()
@@ -240,7 +244,6 @@ public sealed class BorderOverlayService
             0,
             ModuleHandle,
             0);
-        Log($"CreateWindowEx=0x{_hwnd:X} error={Marshal.GetLastWin32Error()} classRegistered={ClassRegistered} module=0x{ModuleHandle:X}");
     }
 
     private unsafe void EnsureSurface(int width, int height)

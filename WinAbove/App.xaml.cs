@@ -113,6 +113,7 @@ public partial class App : Application
         _window = new MainWindow();
         _window.AppWindow.Closing += OnAppWindowClosing;
         _window.Activate();
+        _window.AppWindow.Hide();
 
         HostWindow = WindowNative.GetWindowHandle(_window);
         MessageSource.Attach(HostWindow);

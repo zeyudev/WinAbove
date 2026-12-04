@@ -55,6 +55,12 @@ Win32 互操作统一使用 `LibraryImport`，不引入 WPF、Windows Forms 或 
 dotnet build WinAbove.slnx -p:Platform=x64
 ```
 
+生成免安装便携包（自包含，解压后双击 `WinAbove.exe` 即可运行，无需安装 Windows App Runtime）：
+
+```powershell
+dotnet publish WinAbove/WinAbove.csproj -c Release -p:PublishProfile=win-x64-portable
+```
+
 ## 使用说明
 
 - 按 `Shift + Alt + W` 置顶/取消置顶当前窗口。
@@ -66,8 +72,8 @@ dotnet build WinAbove.slnx -p:Platform=x64
 
 ## 版本与发布
 
-当前版本为 `1.0.7`，发布记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本为 `1.0.9`，发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 
-开源发布前请补充 `LICENSE` 文件（例如 MIT 或 Apache-2.0）；在明确许可证之前，其他人无权使用、复制或修改本项目的源码。
+本项目采用 MIT 许可证，详见 [LICENSE.txt](LICENSE.txt)。
