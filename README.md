@@ -72,7 +72,7 @@ dotnet publish WinAbove/WinAbove.csproj -c Release -p:PublishProfile=win-x64-por
 
 ## 版本与发布
 
-当前版本为 `1.0.11`，发布记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本为 `1.0.12`，发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 
