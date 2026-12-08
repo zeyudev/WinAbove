@@ -81,7 +81,8 @@ public sealed class AboveService
     /// <summary>取消所有置顶并还原各窗口的原 Z-Order（退出清理用）。</summary>
     public void UnpinAll()
     {
-        foreach (nint window in new List<nint>(_pinnedWindows.Keys))
+        List<nint> windows = [.. _pinnedWindows.Keys];
+        foreach (nint window in windows)
         {
             Unpin(window);
         }

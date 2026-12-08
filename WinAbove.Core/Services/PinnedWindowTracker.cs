@@ -12,7 +12,7 @@ namespace WinAbove.Core.Services;
 public sealed class PinnedWindowTracker
 {
     private readonly HashSet<nint> _trackedWindows = [];
-    private readonly object _sync = new();
+    private readonly Lock _sync = new();
     private readonly User32.WinEventProc _callback;
     private readonly List<nint> _hooks = [];
 

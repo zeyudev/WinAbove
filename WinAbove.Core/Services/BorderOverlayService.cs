@@ -45,6 +45,10 @@ public sealed class BorderOverlayService
     private int _insetBottom;
     private int _frameWidth;
     private int _frameHeight;
+    private int _lastX;
+    private int _lastY;
+    private int _lastWidth;
+    private int _lastHeight;
 
     /// <summary>绑定目标窗口并显示边框。</summary>
     public void Attach(nint target)
@@ -126,7 +130,15 @@ public sealed class BorderOverlayService
 
         // 与 PowerToys 一致：把覆盖层放在目标窗口紧后面（边框仍在四周可见），
         // 避免每次移动都修改 Z-Order，减少快速拖动时的拖影和闪烁。
-        User32.SetWindowPos(_hwnd, _target, destination.X, destination.Y, width, height, PositionFlags);
+        bool positionChanged = _lastX != destination.X || _lastY != destination.Y || _lastWidth != width || _lastHeight != height;
+        if (surfaceChanged || positionChanged || !_visible)
+        {
+            User32.SetWindowPos(_hwnd, _target, destination.X, destination.Y, width, height, PositionFlags);
+            _lastX = destination.X;
+            _lastY = destination.Y;
+            _lastWidth = width;
+            _lastHeight = height;
+        }
 
         if (!_visible)
         {
@@ -198,6 +210,7 @@ public sealed class BorderOverlayService
         _target = 0;
         _visible = false;
         _styleDirty = false;
+        _lastX = _lastY = _lastWidth = _lastHeight = 0;
     }
 
     private static bool RegisterWindowClass()

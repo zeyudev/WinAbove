@@ -13,7 +13,7 @@ public sealed class ForegroundWatcher
 {
     private const int PollIntervalMs = 200;
 
-    private readonly object _sync = new();
+    private readonly Lock _sync = new();
     private nint _lastExternalWindow;
     private Timer? _timer;
 

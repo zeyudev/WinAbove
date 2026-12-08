@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-const string Version = "1.0.13";
+const string Version = "1.0.14";
 const string ResourceName = "WinAbove.Launcher.payload.zip";
 
 string appRoot = Path.Combine(
@@ -20,7 +20,7 @@ bool ready = File.Exists(appExe)
 
 if (!ready)
 {
-    string tempRoot = appRoot + ".tmp-" + Guid.NewGuid().ToString("N");
+    string tempRoot = $"{appRoot}.tmp-{Guid.NewGuid():N}";
     try
     {
         Directory.CreateDirectory(tempRoot);

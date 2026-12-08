@@ -14,22 +14,21 @@ public sealed class StartupService
     private const string RunValueName = "WinAbove";
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    private static bool IsPackaged
-    {
-        get
-        {
-            try
-            {
-                return Package.Current.Id.Name.Length > 0;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-    }
+    private static readonly bool IsPackaged = DetectPackaged();
 
     private static string ExePath => Environment.ProcessPath ?? string.Empty;
+
+    private static bool DetectPackaged()
+    {
+        try
+        {
+            return Package.Current.Id.Name.Length > 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     /// <summary>当前是否已启用开机自启动。</summary>
     public async Task<bool> GetEnabledAsync()

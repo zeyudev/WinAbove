@@ -59,11 +59,19 @@ public partial class App : Application
     public static string IconPath => Path.Combine(AppContext.BaseDirectory, "Assets", "Logo.ico");
 
     /// <summary>读取当前用户主题强调色（#RRGGBB）。</summary>
-    public static string GetSystemAccentHex()
+    private static readonly UISettings AccentSettings = new();
+    private static string _accentHex = ReadAccentColor();
+
+    static App()
+        => AccentSettings.ColorValuesChanged += (_, _) => _accentHex = ReadAccentColor();
+
+    public static string GetSystemAccentHex() => _accentHex;
+
+    private static string ReadAccentColor()
     {
         try
         {
-            var color = new UISettings().GetColorValue(UIColorType.Accent);
+            var color = AccentSettings.GetColorValue(UIColorType.Accent);
             return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         }
         catch

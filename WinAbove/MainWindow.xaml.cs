@@ -37,6 +37,8 @@ public sealed partial class MainWindow : Window
         set => HotKeyButton.Content = value;
     }
 
+    public string AboutVersionText { get; } = $"版本 {typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+
     public MainWindow()
     {
         _loadingUi = true;

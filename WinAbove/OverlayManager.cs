@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Microsoft.UI.Dispatching;
 using WinAbove.Core.Models;
 using WinAbove.Core.Services;
@@ -17,6 +18,7 @@ public sealed class OverlayManager
     private readonly AppSettings _settings;
     private readonly DispatcherQueue _dispatcher;
     private readonly HashSet<nint> _pendingRefresh = [];
+    private readonly Lock _pendingRefreshLock = new();
     private readonly Dictionary<nint, BorderOverlayService> _overlays = [];
     private readonly DispatcherQueueTimer _refreshTimer;
     private readonly DispatcherQueueTimer _pollTimer;
@@ -36,7 +38,21 @@ public sealed class OverlayManager
         _pollTimer.Interval = TimeSpan.FromMilliseconds(100);
         _pollTimer.IsRepeating = true;
         _pollTimer.Tick += OnPollTimerTick;
-        _pollTimer.Start();
+    }
+
+    private void UpdatePollTimer()
+    {
+        if (_overlays.Count > 0 || _preview is not null)
+        {
+            if (!_pollTimer.IsRunning)
+            {
+                _pollTimer.Start();
+            }
+        }
+        else if (_pollTimer.IsRunning)
+        {
+            _pollTimer.Stop();
+        }
     }
 
     /// <summary>订阅置顶状态事件；须在 UI 线程调用。</summary>
@@ -91,6 +107,7 @@ public sealed class OverlayManager
         _preview ??= new BorderOverlayService();
         _preview.ApplyPreviewStyle(_settings);
         _preview.Attach(candidate);
+        UpdatePollTimer();
     }
 
     public void HidePreview()
@@ -102,6 +119,7 @@ public sealed class OverlayManager
 
         _preview.Close();
         _preview = null;
+        UpdatePollTimer();
     }
 
     private void OnWindowPinned(nint window)
@@ -117,6 +135,7 @@ public sealed class OverlayManager
         }
 
         _overlays[window] = overlay;
+        UpdatePollTimer();
     }
 
     private void ResolveBorderColor()
@@ -133,6 +152,7 @@ public sealed class OverlayManager
         if (_overlays.Remove(window, out BorderOverlayService? overlay))
         {
             overlay.Close();
+            UpdatePollTimer();
         }
     }
 
@@ -144,7 +164,7 @@ public sealed class OverlayManager
             return;
         }
 
-        lock (_pendingRefresh)
+        lock (_pendingRefreshLock)
         {
             _pendingRefresh.Add(window);
         }
@@ -159,7 +179,7 @@ public sealed class OverlayManager
     {
         timer.Stop();
         nint[] windows;
-        lock (_pendingRefresh)
+        lock (_pendingRefreshLock)
         {
             windows = [.. _pendingRefresh];
             _pendingRefresh.Clear();

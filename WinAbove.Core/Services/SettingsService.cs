@@ -26,10 +26,10 @@ public sealed class SettingsService
         {
             if (!File.Exists(_filePath))
             {
-                return new AppSettings();
+                return new();
             }
 
-            AppSettings settings = JsonSerializer.Deserialize(File.ReadAllText(_filePath), AppSettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+            AppSettings settings = JsonSerializer.Deserialize(File.ReadAllText(_filePath), AppSettingsJsonContext.Default.AppSettings) ?? new();
             if (settings.SettingsVersion < AppSettings.CurrentSettingsVersion)
             {
                 Migrate(settings);
@@ -42,17 +42,12 @@ public sealed class SettingsService
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
         {
-            return new AppSettings();
+            return new();
         }
     }
 
     private static void Migrate(AppSettings settings)
     {
-        if (settings.SettingsVersion >= AppSettings.CurrentSettingsVersion)
-        {
-            return;
-        }
-
         if (settings.SettingsVersion < 2)
         {
             uint oldHotKeyModifiers = (uint)(User32.MOD_CONTROL | User32.MOD_WIN | User32.MOD_NOREPEAT);
@@ -89,13 +84,19 @@ public sealed class SettingsService
     {
         try
         {
+            string json = JsonSerializer.Serialize(settings, AppSettingsJsonContext.Default.AppSettings);
+            if (File.Exists(_filePath) && string.Equals(File.ReadAllText(_filePath), json, StringComparison.Ordinal))
+            {
+                return;
+            }
+
             string? directory = Path.GetDirectoryName(_filePath);
             if (directory is not null)
             {
                 Directory.CreateDirectory(directory);
             }
 
-            File.WriteAllText(_filePath, JsonSerializer.Serialize(settings, AppSettingsJsonContext.Default.AppSettings));
+            File.WriteAllText(_filePath, json);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

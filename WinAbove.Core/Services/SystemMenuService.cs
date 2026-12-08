@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Runtime.InteropServices;
 using WinAbove.Core.Interop;
 
@@ -15,23 +14,6 @@ public sealed class SystemMenuService : IDisposable
     private const uint ToggleCommand = 0x0000_EFE0;
     private const nint OwnerTag = 0x0000_0000_414F_5450; // "AOTP"，用于识别本程序插入的菜单项
     private const string MenuText = "置顶";
-
-    private static string DebugLogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WinAbove",
-        "system-menu-debug.log");
-
-    private static void Log(string message)
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(DebugLogPath)!);
-            File.AppendAllText(DebugLogPath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
-        }
-        catch
-        {
-        }
-    }
 
     private readonly AboveService _Above;
     private readonly User32.WinEventProc _winEventCallback;
@@ -68,11 +50,9 @@ public sealed class SystemMenuService : IDisposable
         }
 
         _enabled = enable;
-        Log($"SetEnabled={enable}");
         if (enable)
         {
             EnsureHooks();
-            Log($"hooks={_hooks.Count}");
             UpdateSystemMenuItem(User32.GetForegroundWindow());
         }
         else
@@ -86,9 +66,6 @@ public sealed class SystemMenuService : IDisposable
             _menuOpen = false;
         }
     }
-
-    /// <summary>刷新指定窗口系统菜单项的勾选状态。</summary>
-    public void UpdateMenuItem(nint window) => UpdateSystemMenuItem(window);
 
     public void Dispose()
     {
@@ -158,9 +135,7 @@ public sealed class SystemMenuService : IDisposable
             switch (evt)
             {
                 case User32.EVENT_SYSTEM_MENUPOPUPSTART:
-                    Log($"POPUPSTART hwnd=0x{hwnd:X} idObject={idObject} thread={thread}");
                     nint menuOwner = GetMenuOwnerWindow(hwnd, thread);
-                    Log($"POPUPSTART menuOwner=0x{menuOwner:X}");
                     nint popupTarget = 0;
                     TryFindTargetWindow(menuOwner, ref popupTarget);
                     TryFindTargetWindow(WindowFilter.GetRootWindow(User32.GetForegroundWindow()), ref popupTarget);
@@ -173,13 +148,11 @@ public sealed class SystemMenuService : IDisposable
                         _menuClickHandled = false;
                         _menuOpen = true;
                         InstallMenuMouseHook();
-                        Log($"MENUOPEN owner=0x{popupTarget:X} menu=0x{_systemMenu:X} index={_toggleItemIndex}");
                     }
 
                     break;
 
                 case User32.EVENT_SYSTEM_MENUPOPUPEND:
-                    Log($"POPUPEND hwnd=0x{hwnd:X} idObject={idObject}");
                     _menuOpen = false;
                     _systemMenu = 0;
                     _toggleItemIndex = -1;
@@ -188,7 +161,6 @@ public sealed class SystemMenuService : IDisposable
                     break;
 
                 case User32.EVENT_OBJECT_INVOKED:
-                    Log($"INVOKED hwnd=0x{hwnd:X} idObject={idObject} idChild={idChild} handled={_menuClickHandled}");
                     if (_menuClickHandled)
                     {
                         break;
@@ -204,7 +176,6 @@ public sealed class SystemMenuService : IDisposable
                     TryFindCommandWindow(GetMenuOwnerWindow(hwnd, thread), ref target);
                     TryFindCommandWindow(WindowFilter.GetRootWindow(User32.GetForegroundWindow()), ref target);
 
-                    Log($"INVOKED target=0x{target:X} menuObject={menuObject} last=0x{_lastSystemMenuWindow:X}");
                     if (target != 0 && (menuObject || _lastSystemMenuWindow != 0))
                     {
                         ToggleRequested?.Invoke(target);
@@ -231,7 +202,6 @@ public sealed class SystemMenuService : IDisposable
             Marshal.GetFunctionPointerForDelegate(_mouseCallback),
             User32.GetModuleHandle(0),
             0);
-        Log($"mouseHook=0x{_mouseHook:X}");
     }
 
     private void RemoveMenuMouseHook()
@@ -256,7 +226,6 @@ public sealed class SystemMenuService : IDisposable
                 && IsCursorOnToggleItem())
             {
                 _menuClickHandled = true;
-                Log($"MENUCLICK owner=0x{_lastSystemMenuWindow:X}");
                 ToggleRequested?.Invoke(_lastSystemMenuWindow);
             }
         }
@@ -343,14 +312,12 @@ public sealed class SystemMenuService : IDisposable
 
     private void UpdateSystemMenuItem(nint window)
     {
-        Log($"Update window=0x{window:X} enabled={_enabled} pinnable={WindowFilter.IsPinnable(window)}");
         if (!_enabled || !WindowFilter.IsPinnable(window))
         {
             return;
         }
 
         nint menu = User32.GetSystemMenu(window, false);
-        Log($"Update menu=0x{menu:X}");
         if (menu == 0)
         {
             return;
@@ -359,7 +326,6 @@ public sealed class SystemMenuService : IDisposable
         bool exists = User32.GetMenuState(menu, ToggleCommand, User32.MF_BYCOMMAND) != uint.MaxValue;
         if (exists && !HasOurCommand(menu))
         {
-            Log("Update skipped: command id owned by another item");
             return; // 命令 ID 被其它菜单项占用，不覆盖。
         }
 
@@ -383,7 +349,6 @@ public sealed class SystemMenuService : IDisposable
             bool ok = !exists
                 ? User32.InsertMenuItemW(menu, User32.SC_CLOSE, false, ref info)
                 : User32.SetMenuItemInfoW(menu, ToggleCommand, false, ref info);
-            Log($"Update exists={exists} pinned={isPinned} result={ok} error={Marshal.GetLastWin32Error()}");
         }
         finally
         {

@@ -4,6 +4,10 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>WinAbove</RootNamespace>
+    <Version>1.0.14</Version>
+    <AssemblyVersion>1.0.14.0</AssemblyVersion>
+    <FileVersion>1.0.14.0</FileVersion>
+    <SatelliteResourceLanguages>en-US;zh-CN</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x86;x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
@@ -18,7 +22,6 @@
     <Content Include="Assets\Logo.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\SplashScreen.png" />
     <Content Include="Assets\SplashScreen.scale-200.png" />
-    <Content Include="Assets\LockScreenLogo.scale-200.png" />
     <Content Include="Assets\Square150x150Logo.scale-200.png" />
     <Content Include="Assets\Square44x44Logo.scale-200.png" />
     <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
@@ -30,6 +33,14 @@
   <ItemGroup>
     <ProjectReference Include="..\WinAbove.Core\WinAbove.Core.csproj" />
   </ItemGroup>
+
+  <Target Name="TrimUnusedSatelliteResources" AfterTargets="Publish" Condition="'$(WindowsPackageType)' == 'None'">
+    <ItemGroup>
+      <UnusedMui Include="$(PublishDir)**\*.mui"
+                 Exclude="$(PublishDir)en-US\**\*.mui;$(PublishDir)zh-CN\**\*.mui" />
+    </ItemGroup>
+    <Delete Files="@(UnusedMui)" />
+  </Target>
 
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
@@ -72,6 +83,5 @@
     <AppxBundle>Never</AppxBundle>
     <AppInstallerUri>https://github.com/zeyudev/WinAbove/releases/download/v1.0.0/</AppInstallerUri>
     <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
-    <PackageCertificateThumbprint>4E6D21D696CB150F5BF02AFAA58925D12301548E</PackageCertificateThumbprint>
   </PropertyGroup>
 </Project>
