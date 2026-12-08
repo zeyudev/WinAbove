@@ -25,6 +25,7 @@ ipch/
 *.appxupload
 *.nupkg
 *.snupkg
+WinAbove.Launcher/payload.zip
 
 # Signing and keys
 *.pfx

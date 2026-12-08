@@ -2,6 +2,16 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，版本号采用语义化版本。
 
+## [1.0.13] - 2026-12-07
+
+### 新增
+
+- 提供单文件 `WinAbove.exe`：下载后双击即可运行，首次运行会自动解压到 `%LOCALAPPDATA%\WinAbove\app` 并启动，无需手动在大量文件中查找。
+
+### 变更
+
+- 移除未使用的 Windows App SDK 组件（AI/ML、Widgets、Search），保留 WinUI 3 原生外观的同时显著减小体积。
+
 ## [1.0.12] - 2026-12-04
 
 ### 修复

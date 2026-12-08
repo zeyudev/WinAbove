@@ -331,7 +331,7 @@
                         <Border Style="{StaticResource CardStyle}" Padding="16">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="WinAbove" Style="{StaticResource PageTitleStyle}" />
-                                <TextBlock Text="版本 1.0.7" Style="{StaticResource RowDescriptionStyle}" />
+                                <TextBlock Text="版本 1.0.13" Style="{StaticResource RowDescriptionStyle}" />
                                 <TextBlock Text="一个轻量、独立的窗口置顶工具：全局快捷键、屏幕拾取、彩色边框、托盘管理。"
                                            Style="{StaticResource RowDescriptionStyle}" />
                             </StackPanel>

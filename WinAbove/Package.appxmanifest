@@ -6,13 +6,12 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  xmlns:systemai="http://schemas.microsoft.com/appx/manifest/systemai/windows10"
-  IgnorableNamespaces="uap uap5 rescap systemai">
+  IgnorableNamespaces="uap uap5 rescap">
 
   <Identity
     Name="16129d88-51b5-451d-85df-ce319648f449"
     Publisher="CN=WinAbove"
-    Version="1.0.12.0" />
+    Version="1.0.13.0" />
 
   <mp:PhoneIdentity PhoneProductId="16129d88-51b5-451d-85df-ce319648f449" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
@@ -58,6 +57,5 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
-    <systemai:Capability Name="systemAIModels"/>
   </Capabilities>
 </Package>
