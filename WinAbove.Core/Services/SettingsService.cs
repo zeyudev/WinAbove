@@ -6,7 +6,6 @@ using WinAbove.Core.Models;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>设置持久化（JSON）。</summary>
 public sealed class SettingsService
 {
     private static string DefaultFilePath =>
@@ -19,7 +18,6 @@ public sealed class SettingsService
         _filePath = filePath ?? DefaultFilePath;
     }
 
-    /// <summary>加载设置；文件缺失或损坏时返回默认值，旧版本配置会迁移到新默认值。</summary>
     public AppSettings Load()
     {
         try
@@ -74,6 +72,21 @@ public sealed class SettingsService
             if (settings.HotKeyModifiers == shiftWinModifiers && settings.HotKeyVirtualKey == (uint)User32.VK_W)
             {
                 settings.HotKeyModifiers = (uint)(User32.MOD_SHIFT | User32.MOD_ALT | User32.MOD_NOREPEAT);
+            }
+        }
+
+        if (settings.SettingsVersion < 4)
+        {
+            settings.Language = LocalizationService.NormalizeLanguage(settings.Language);
+        }
+
+        if (settings.SettingsVersion < 5)
+        {
+            // 仅迁移仍在使用旧默认组合的用户；自定义快捷键保持原样。
+            uint oldDefault = (uint)(User32.MOD_SHIFT | User32.MOD_ALT | User32.MOD_NOREPEAT);
+            if (settings.HotKeyModifiers == oldDefault && settings.HotKeyVirtualKey == (uint)User32.VK_W)
+            {
+                settings.HotKeyModifiers = (uint)(User32.MOD_WIN | User32.MOD_SHIFT | User32.MOD_NOREPEAT);
             }
         }
 

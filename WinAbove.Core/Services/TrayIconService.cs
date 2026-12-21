@@ -4,10 +4,6 @@ using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 系统托盘：Shell_NotifyIcon + 宿主窗口消息分发。
-/// 左键 -> <see cref="Clicked"/>；右键弹出菜单 -> 置顶窗口 / 取消所有置顶 / 设置 / 退出（含分隔线）。
-/// </summary>
 public sealed class TrayIconService : IDisposable
 {
     private const uint TrayCallbackMessage = 0x0400 + 1; // WM_USER + 1
@@ -27,10 +23,8 @@ public sealed class TrayIconService : IDisposable
 
     public event EventHandler? OpenSettingsRequested;
 
-    /// <summary>请求进入屏幕窗口拾取模式。</summary>
     public event EventHandler? PickWindowRequested;
 
-    /// <summary>请求取消所有由本程序置顶的窗口。</summary>
     public event EventHandler? UnpinAllRequested;
 
     public event EventHandler? ExitRequested;
@@ -41,7 +35,6 @@ public sealed class TrayIconService : IDisposable
         _messageSource.AddHandler(OnWindowMessage);
     }
 
-    /// <summary>把托盘图标挂到宿主窗口。</summary>
     public bool Attach(nint hostWindow, string tooltip, string iconPath)
     {
         if (_disposed || hostWindow == 0)
@@ -103,12 +96,13 @@ public sealed class TrayIconService : IDisposable
     {
         User32.GetCursorPos(out POINT cursor);
         nint menu = User32.CreatePopupMenu();
-        User32.AppendMenu(menu, User32.MF_STRING, MenuItemToggleAbove, "置顶窗口");
-        User32.AppendMenu(menu, User32.MF_STRING, MenuItemUnpinAll, "取消所有置顶");
+        LocalizationService loc = LocalizationService.Current;
+        User32.AppendMenu(menu, User32.MF_STRING, MenuItemToggleAbove, loc.GetString("TrayPinWindow"));
+        User32.AppendMenu(menu, User32.MF_STRING, MenuItemUnpinAll, loc.GetString("TrayUnpinAll"));
         User32.AppendMenu(menu, User32.MF_SEPARATOR, 0, string.Empty);
-        User32.AppendMenu(menu, User32.MF_STRING, MenuItemOpenSettings, "设置");
+        User32.AppendMenu(menu, User32.MF_STRING, MenuItemOpenSettings, loc.GetString("TraySettings"));
         User32.AppendMenu(menu, User32.MF_SEPARATOR, 0, string.Empty);
-        User32.AppendMenu(menu, User32.MF_STRING, MenuItemExit, "退出");
+        User32.AppendMenu(menu, User32.MF_STRING, MenuItemExit, loc.GetString("TrayExit"));
 
         User32.SetForegroundWindow(_hostWindow);
         int command = User32.TrackPopupMenu(

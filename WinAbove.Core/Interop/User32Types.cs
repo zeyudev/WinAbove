@@ -2,10 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace WinAbove.Core.Interop;
 
-// 注意：这些结构体必须是命名空间顶级类型（不能嵌套在其他类里），
-// LibraryImport 源生成器会按无限定名引用它们。
-
-/// <summary>Win32 RECT。</summary>
+// 必须留在命名空间顶层：LibraryImport 源生成器按无限定名引用结构体，嵌套在类里会编译失败。
 [StructLayout(LayoutKind.Sequential)]
 public struct RECT
 {
@@ -18,7 +15,6 @@ public struct RECT
     public readonly int Height => Bottom - Top;
 }
 
-/// <summary>Win32 POINT。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct POINT
 {
@@ -32,7 +28,6 @@ public struct POINT
     }
 }
 
-/// <summary>Win32 SIZE。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct SIZE
 {
@@ -46,7 +41,6 @@ public struct SIZE
     }
 }
 
-/// <summary>Win32 BLENDFUNCTION。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct BLENDFUNCTION
 {
@@ -64,7 +58,6 @@ public struct BLENDFUNCTION
     }
 }
 
-/// <summary>Win32 ICONINFO（fIcon 用 int 保持结构体 blittable）。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct ICONINFO
 {
@@ -75,7 +68,6 @@ public struct ICONINFO
     public nint hbmColor;
 }
 
-/// <summary>Win32 WNDCLASSEXW。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct WNDCLASSEXW
 {
@@ -93,17 +85,6 @@ public struct WNDCLASSEXW
     public nint hIconSm;
 }
 
-/// <summary>Win32 CURSORINFO（GetCursorInfo）。</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct CURSORINFO
-{
-    public uint cbSize;
-    public uint flags;
-    public nint hCursor;
-    public POINT ptScreenPos;
-}
-
-/// <summary>Win32 GUITHREADINFO（GetGUIThreadInfo）。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct GUITHREADINFO
 {
@@ -118,7 +99,30 @@ public struct GUITHREADINFO
     public RECT rcCaret;
 }
 
-/// <summary>Win32 MENUITEMINFOW（系统菜单项）。</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct WINDOWPOS
+{
+    public nint hwnd;
+    public nint hwndInsertAfter;
+    public int x;
+    public int y;
+    public int cx;
+    public int cy;
+    public uint flags;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct MSG
+{
+    public nint hwnd;
+    public uint message;
+    public nint wParam;
+    public nint lParam;
+    public uint time;
+    public POINT pt;
+    public uint lPrivate;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct MENUITEMINFOW
 {

@@ -7,10 +7,6 @@ using WinAbove.Core.Services;
 
 namespace WinAbove;
 
-/// <summary>
-/// 把置顶状态映射为「每窗口一个」的 Win32 边框覆盖层，并跟随窗口移动/销毁；
-/// 同时负责选取阶段的预览边框。窗口跟踪事件合并到 UI 线程后再刷新覆盖层。
-/// </summary>
 public sealed class OverlayManager
 {
     private readonly AboveService _Above;
@@ -21,8 +17,10 @@ public sealed class OverlayManager
     private readonly Lock _pendingRefreshLock = new();
     private readonly Dictionary<nint, BorderOverlayService> _overlays = [];
     private readonly DispatcherQueueTimer _refreshTimer;
-    private readonly DispatcherQueueTimer _pollTimer;
+    private readonly DispatcherQueueTimer _followTimer;
+    private readonly DispatcherQueueTimer _reconcileTimer;
     private BorderOverlayService? _preview;
+    private bool _suspended;
 
     public OverlayManager(AboveService Above, PinnedWindowTracker tracker, AppSettings settings, DispatcherQueue dispatcher)
     {
@@ -34,28 +32,69 @@ public sealed class OverlayManager
         _refreshTimer.Interval = TimeSpan.FromMilliseconds(16);
         _refreshTimer.IsRepeating = false;
         _refreshTimer.Tick += OnRefreshTimerTick;
-        _pollTimer = dispatcher.CreateTimer();
-        _pollTimer.Interval = TimeSpan.FromMilliseconds(100);
-        _pollTimer.IsRepeating = true;
-        _pollTimer.Tick += OnPollTimerTick;
+        _followTimer = dispatcher.CreateTimer();
+        _followTimer.Interval = TimeSpan.FromMilliseconds(100);
+        _followTimer.IsRepeating = true;
+        _followTimer.Tick += OnFollowTimerTick;
+        _reconcileTimer = dispatcher.CreateTimer();
+        _reconcileTimer.Interval = TimeSpan.FromMilliseconds(500);
+        _reconcileTimer.IsRepeating = true;
+        _reconcileTimer.Tick += OnReconcileTimerTick;
     }
 
-    private void UpdatePollTimer()
+    /// <summary>
+    /// 预览边框需要按光标跟随（100ms），已置顶窗口由 WinEvent 驱动、这里只做低频兜底（500ms），
+    /// 避免稳态下每 100ms 就让 UI 线程做一次跨窗口查询。
+    /// </summary>
+    private void UpdateTrackTimers()
     {
-        if (_overlays.Count > 0 || _preview is not null)
+        SetTimerRunning(_followTimer, !_suspended && _preview is not null);
+        SetTimerRunning(_reconcileTimer, !_suspended && _overlays.Count > 0);
+    }
+
+    /// <summary>
+    /// 宿主窗口进入 / 退出拖动（缩放）会话。会话期间 UI 线程每收到一次鼠标移动就要重定位窗口，
+    /// 任何跨窗口查询或分层窗口重定位都会推迟这次重定位；因此整段挂起跟随与兜底刷新，
+    /// 结束后再全量校正一次位置。
+    /// </summary>
+    public void SetSuspended(bool suspended)
+    {
+        if (_suspended == suspended)
         {
-            if (!_pollTimer.IsRunning)
-            {
-                _pollTimer.Start();
-            }
+            return;
         }
-        else if (_pollTimer.IsRunning)
+
+        _suspended = suspended;
+        if (suspended)
         {
-            _pollTimer.Stop();
+            _followTimer.Stop();
+            _reconcileTimer.Stop();
+            _refreshTimer.Stop();
+            return;
+        }
+
+        UpdateTrackTimers();
+        RefreshTrackedOverlays();
+        _preview?.Refresh();
+    }
+
+    private static void SetTimerRunning(DispatcherQueueTimer timer, bool running)
+    {
+        if (running == timer.IsRunning)
+        {
+            return;
+        }
+
+        if (running)
+        {
+            timer.Start();
+        }
+        else
+        {
+            timer.Stop();
         }
     }
 
-    /// <summary>订阅置顶状态事件；须在 UI 线程调用。</summary>
     public void Initialize()
     {
         _Above.WindowPinned += OnWindowPinned;
@@ -64,7 +103,6 @@ public sealed class OverlayManager
         _tracker.WindowClosed += OnWindowClosedFromHook;
     }
 
-    /// <summary>设置变化后刷新所有边框与预览。</summary>
     public void ApplySettings()
     {
         ResolveBorderColor();
@@ -88,7 +126,6 @@ public sealed class OverlayManager
         }
     }
 
-    /// <summary>把预览边框移到候选窗口；0 表示清除预览。</summary>
     public void ShowPreview(nint candidate)
     {
         if (candidate == 0 || !_settings.BorderEnabled)
@@ -107,7 +144,7 @@ public sealed class OverlayManager
         _preview ??= new BorderOverlayService();
         _preview.ApplyPreviewStyle(_settings);
         _preview.Attach(candidate);
-        UpdatePollTimer();
+        UpdateTrackTimers();
     }
 
     public void HidePreview()
@@ -119,7 +156,7 @@ public sealed class OverlayManager
 
         _preview.Close();
         _preview = null;
-        UpdatePollTimer();
+        UpdateTrackTimers();
     }
 
     private void OnWindowPinned(nint window)
@@ -135,7 +172,7 @@ public sealed class OverlayManager
         }
 
         _overlays[window] = overlay;
-        UpdatePollTimer();
+        UpdateTrackTimers();
     }
 
     private void ResolveBorderColor()
@@ -152,15 +189,15 @@ public sealed class OverlayManager
         if (_overlays.Remove(window, out BorderOverlayService? overlay))
         {
             overlay.Close();
-            UpdatePollTimer();
+            UpdateTrackTimers();
         }
     }
 
     private void OnWindowChangedFromHook(nint window)
     {
-        if (_dispatcher.HasThreadAccess)
+        if (_suspended)
         {
-            RefreshOverlay(window);
+            // 会话结束后 SetSuspended(false) 会对所有已置顶窗口做一次全量校正，这里不必排队。
             return;
         }
 
@@ -169,6 +206,21 @@ public sealed class OverlayManager
             _pendingRefresh.Add(window);
         }
 
+        // DispatcherQueueTimer 是 WinRT 对象，有线程亲和性：从 WinEvent 钩子线程
+        // 调用 IsRunning/Start 会抛 RPC_E_WRONG_THREAD 并被回调边界吞掉，导致刷新从不启动，
+        // 边框只能靠 500ms 兜底 timer 更新，甩动时严重滞后。必须封送回 UI 线程再操作 timer。
+        if (_dispatcher.HasThreadAccess)
+        {
+            StartRefreshTimer();
+        }
+        else
+        {
+            _dispatcher.TryEnqueue(StartRefreshTimer);
+        }
+    }
+
+    private void StartRefreshTimer()
+    {
         if (!_refreshTimer.IsRunning)
         {
             _refreshTimer.Start();
@@ -191,16 +243,18 @@ public sealed class OverlayManager
         }
     }
 
-    private void OnPollTimerTick(DispatcherQueueTimer timer, object args)
+    private void OnFollowTimerTick(DispatcherQueueTimer timer, object args)
+    {
+        _preview?.Refresh();
+    }
+
+    private void OnReconcileTimerTick(DispatcherQueueTimer timer, object args) => RefreshTrackedOverlays();
+
+    private void RefreshTrackedOverlays()
     {
         foreach (nint window in _overlays.Keys)
         {
             RefreshOverlay(window);
-        }
-
-        if (_preview is not null)
-        {
-            _preview.Refresh();
         }
     }
 

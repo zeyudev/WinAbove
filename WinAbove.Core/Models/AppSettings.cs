@@ -4,18 +4,16 @@ using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Models;
 
-/// <summary>应用设置（持久化到 %LOCALAPPDATA%\WinAbove\settings.json）。</summary>
 public sealed class AppSettings
 {
     public const string BorderColorModeSystem = "System";
     public const string BorderColorModeCustom = "Custom";
 
-    /// <summary>设置结构版本，用于迁移旧默认值。</summary>
-    public const int CurrentSettingsVersion = 3;
+    public const int CurrentSettingsVersion = 5;
 
     public int SettingsVersion { get; set; } = CurrentSettingsVersion;
 
-    public uint HotKeyModifiers { get; set; } = (uint)(User32.MOD_SHIFT | User32.MOD_ALT | User32.MOD_NOREPEAT);
+    public uint HotKeyModifiers { get; set; } = (uint)(User32.MOD_WIN | User32.MOD_SHIFT | User32.MOD_NOREPEAT);
 
     public uint HotKeyVirtualKey { get; set; } = (uint)User32.VK_W;
 
@@ -37,11 +35,11 @@ public sealed class AppSettings
 
     public bool StartOnStartup { get; set; }
 
-    /// <summary>解析 #RRGGBB / #AARRGGBB 颜色值。</summary>
+    public string Language { get; set; } = Services.LocalizationService.LanguageSystem;
+
     public bool TryGetBorderColor(out byte red, out byte green, out byte blue)
         => TryParseHex(BorderColorHex, out red, out green, out blue);
 
-    /// <summary>解析十六进制颜色值。</summary>
     public static bool TryParseHex(string? value, out byte red, out byte green, out byte blue)
     {
         red = 0;

@@ -51,17 +51,17 @@
                         IsPaneToggleButtonVisible="False"
                         SelectionChanged="OnNavigationSelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="NavGeneral" Content="常规" Tag="General" />
-                <NavigationViewItem x:Name="NavShortcuts" Content="快捷键" Tag="Shortcuts" />
-                <NavigationViewItem x:Name="NavAppearance" Content="外观" Tag="Appearance" />
-                <NavigationViewItem x:Name="NavAbout" Content="关于" Tag="About" />
+                <NavigationViewItem x:Name="NavGeneral" Content="{x:Bind T('NavGeneral')}" Tag="General" />
+                <NavigationViewItem x:Name="NavShortcuts" Content="{x:Bind T('NavShortcuts')}" Tag="Shortcuts" />
+                <NavigationViewItem x:Name="NavAppearance" Content="{x:Bind T('NavAppearance')}" Tag="Appearance" />
+                <NavigationViewItem x:Name="NavAbout" Content="{x:Bind T('NavAbout')}" Tag="About" />
             </NavigationView.MenuItems>
 
             <ScrollViewer x:Name="ContentScrollViewer" Padding="18,10,20,14"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="10">
-                    <TextBlock x:Name="PageTitle" Text="常规" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock x:Name="PageTitle" Text="{x:Bind T('PageGeneral')}" Style="{StaticResource PageTitleStyle}" />
 
                     <Grid x:Name="GeneralPanel">
                         <StackPanel Spacing="10">
@@ -75,12 +75,12 @@
                                         </Grid.ColumnDefinitions>
                                         <SymbolIcon Grid.Column="0" Symbol="Setting" VerticalAlignment="Center" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="开机自启动" Style="{StaticResource RowTitleStyle}" />
-                                            <TextBlock Text="登录 Windows 后自动运行 WinAbove"
+                                            <TextBlock Text="{x:Bind T('Startup')}" Style="{StaticResource RowTitleStyle}" />
+                                            <TextBlock Text="{x:Bind T('StartupDesc')}"
                                                        Style="{StaticResource RowDescriptionStyle}" />
                                         </StackPanel>
                                         <ToggleSwitch Grid.Column="2" x:Name="StartupSwitch"
-                                                      OnContent="开" OffContent="关" MinWidth="0"
+                                                      OnContent="{x:Bind T('On')}" OffContent="{x:Bind T('Off')}" MinWidth="0"
                                                       VerticalAlignment="Center"
                                                       Toggled="OnStartupToggled" />
                                     </Grid>
@@ -95,13 +95,13 @@
                                         </Grid.ColumnDefinitions>
                                         <SymbolIcon Grid.Column="0" Symbol="Video" VerticalAlignment="Center" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="游戏模式下不激活"
+                                            <TextBlock Text="{x:Bind T('GameMode')}"
                                                        Style="{StaticResource RowTitleStyle}" />
-                                            <TextBlock Text="全屏游戏运行时，忽略置顶快捷键和拾取操作"
+                                            <TextBlock Text="{x:Bind T('GameModeDesc')}"
                                                        Style="{StaticResource RowDescriptionStyle}" />
                                         </StackPanel>
                                         <ToggleSwitch Grid.Column="2" x:Name="GameModeSwitch"
-                                                      OnContent="开" OffContent="关" MinWidth="0"
+                                                      OnContent="{x:Bind T('On')}" OffContent="{x:Bind T('Off')}" MinWidth="0"
                                                       VerticalAlignment="Center"
                                                       Toggled="OnGameModeToggled" />
                                     </Grid>
@@ -116,15 +116,34 @@
                                         </Grid.ColumnDefinitions>
                                         <SymbolIcon Grid.Column="0" Symbol="List" VerticalAlignment="Center" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="在标题栏菜单上显示置顶"
+                                            <TextBlock Text="{x:Bind T('SystemMenuOption')}"
                                                        Style="{StaticResource RowTitleStyle}" />
-                                            <TextBlock Text="右键窗口标题栏即可（取消）置顶"
+                                            <TextBlock Text="{x:Bind T('SystemMenuDesc')}"
                                                        Style="{StaticResource RowDescriptionStyle}" />
                                         </StackPanel>
                                         <ToggleSwitch Grid.Column="2" x:Name="SystemMenuSwitch"
-                                                      OnContent="开" OffContent="关" MinWidth="0"
+                                                      OnContent="{x:Bind T('On')}" OffContent="{x:Bind T('Off')}" MinWidth="0"
                                                       VerticalAlignment="Center"
                                                       Toggled="OnSystemMenuToggled" />
+                                    </Grid>
+
+                                    <Border Style="{StaticResource SeparatorStyle}" />
+
+                                    <Grid Padding="12,8" ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <SymbolIcon Grid.Column="0" Symbol="Globe" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind T('Language')}"
+                                                   Style="{StaticResource RowTitleStyle}" />
+                                        <ComboBox Grid.Column="2" x:Name="LanguageCombo" MinWidth="150"
+                                                  SelectionChanged="OnLanguageChanged">
+                                            <ComboBoxItem Content="{x:Bind T('LanguageSystem')}" Tag="System" />
+                                            <ComboBoxItem Content="{x:Bind T('LanguageChinese')}" Tag="zh-CN" />
+                                            <ComboBoxItem Content="{x:Bind T('LanguageEnglish')}" Tag="en-US" />
+                                        </ComboBox>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -139,7 +158,7 @@
                                         Closing="OnHotKeyFlyoutClosing"
                                         Closed="OnHotKeyFlyoutClosed">
                                     <StackPanel Width="300" Spacing="10">
-                                        <TextBlock Text="设置快捷键"
+                                        <TextBlock Text="{x:Bind T('SetHotKey')}"
                                                    Style="{StaticResource RowTitleStyle}" />
 
                                         <Grid ColumnSpacing="8">
@@ -148,38 +167,38 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="新快捷键："
+                                            <TextBlock Grid.Column="0" Text="{x:Bind T('NewHotKey')}"
                                                        Style="{StaticResource SubRowTitleStyle}" />
                                             <TextBlock Grid.Column="1" x:Name="PendingHotKeyText"
                                                        Style="{StaticResource SubRowTitleStyle}"
                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                        FontWeight="SemiBold"
-                                                       Text="尚未录制" TextWrapping="Wrap" />
+                                                       Text="{x:Bind T('NotRecorded')}" TextWrapping="Wrap" />
                                             <Button Grid.Column="2" x:Name="ResetHotKeyButton"
                                                     Background="Transparent" BorderThickness="0"
                                                     Padding="2,0" MinWidth="0"
                                                     Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                    ToolTipService.ToolTip="恢复默认快捷键"
+                                                    ToolTipService.ToolTip="{x:Bind T('ResetTooltip')}"
                                                     Click="OnResetHotKeyClicked">
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                                     <FontIcon Glyph="&#xE72C;" FontSize="12" />
-                                                    <TextBlock Text="重置" />
+                                                    <TextBlock Text="{x:Bind T('Reset')}" />
                                                 </StackPanel>
                                             </Button>
                                         </Grid>
 
                                         <TextBlock x:Name="HotKeyStatusText"
-                                                   Text="请按下以 Win / Ctrl / Alt / Shift 开头的组合键（Esc 取消）"
+                                                   Text="{x:Bind T('CaptureHint')}"
                                                    TextWrapping="Wrap"
                                                    Style="{StaticResource RowDescriptionStyle}" />
 
                                         <StackPanel Orientation="Horizontal" Spacing="8"
                                                     HorizontalAlignment="Right">
-                                            <Button x:Name="SaveHotKeyButton" Content="保存"
+                                            <Button x:Name="SaveHotKeyButton" Content="{x:Bind T('Save')}"
                                                     Style="{StaticResource AccentButtonStyle}"
                                                     IsEnabled="False"
                                                     Click="OnSaveHotKeyClicked" />
-                                            <Button x:Name="CancelHotKeyButton" Content="取消"
+                                            <Button x:Name="CancelHotKeyButton" Content="{x:Bind T('Cancel')}"
                                                     Click="OnCancelHotKeyClicked" />
                                         </StackPanel>
                                     </StackPanel>
@@ -193,13 +212,13 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <SymbolIcon Grid.Column="0" Symbol="Keyboard" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="激活快捷键"
+                                    <TextBlock Grid.Column="1" Text="{x:Bind T('ActiveHotKey')}"
                                                Style="{StaticResource RowTitleStyle}" VerticalAlignment="Center" />
                                     <Button Grid.Column="2" x:Name="HotKeyButton"
                                             Style="{StaticResource AccentButtonStyle}"
                                             MinWidth="180" HorizontalContentAlignment="Center"
                                             VerticalAlignment="Center"
-                                            ToolTipService.ToolTip="点击设置激活快捷键"
+                                            ToolTipService.ToolTip="{x:Bind T('ActivateTooltip')}"
                                             Click="OnHotKeyButtonClicked" />
                                 </Grid>
                             </StackPanel>
@@ -216,10 +235,10 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <SymbolIcon Grid.Column="0" Symbol="Crop" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="在已置顶的窗口周围显示边框"
+                                    <TextBlock Grid.Column="1" Text="{x:Bind T('ShowBorder')}"
                                                Style="{StaticResource RowTitleStyle}" TextWrapping="Wrap" />
                                     <ToggleSwitch Grid.Column="2" x:Name="BorderSwitch"
-                                                  OnContent="开" OffContent="关" MinWidth="0"
+                                                  OnContent="{x:Bind T('On')}" OffContent="{x:Bind T('Off')}" MinWidth="0"
                                                   VerticalAlignment="Center"
                                                   Toggled="OnBorderSwitchToggled" />
                                 </Grid>
@@ -231,11 +250,11 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="颜色模式" Style="{StaticResource SubRowTitleStyle}" />
+                                    <TextBlock Grid.Column="0" Text="{x:Bind T('ColorMode')}" Style="{StaticResource SubRowTitleStyle}" />
                                     <ComboBox Grid.Column="1" x:Name="ColorCombo" MinWidth="150"
                                               SelectionChanged="OnColorChanged">
-                                        <ComboBoxItem Content="系统默认" Tag="System" />
-                                        <ComboBoxItem Content="自定义颜色" Tag="Custom" />
+                                        <ComboBoxItem Content="{x:Bind T('SystemDefault')}" Tag="System" />
+                                        <ComboBoxItem Content="{x:Bind T('CustomColor')}" Tag="Custom" />
                                     </ComboBox>
                                 </Grid>
 
@@ -248,11 +267,11 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="颜色" Style="{StaticResource SubRowTitleStyle}" />
+                                    <TextBlock Grid.Column="0" Text="{x:Bind T('Color')}" Style="{StaticResource SubRowTitleStyle}" />
                                     <Button Grid.Column="1" x:Name="ColorSwatchButton"
                                             HorizontalAlignment="Right"
                                             Padding="6,4" MinHeight="0"
-                                            AutomationProperties.Name="选择自定义颜色">
+                                            AutomationProperties.Name="{x:Bind T('PickColor')}">
                                         <Button.Flyout>
                                             <Flyout x:Name="ColorFlyout"
                                                     Placement="Bottom"
@@ -288,7 +307,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="不透明度(%)" Style="{StaticResource SubRowTitleStyle}" />
+                                    <TextBlock Grid.Column="0" Text="{x:Bind T('Opacity')}" Style="{StaticResource SubRowTitleStyle}" />
                                     <Slider Grid.Column="1" x:Name="OpacitySlider" Width="160"
                                             Minimum="20" Maximum="100" StepFrequency="5"
                                             ValueChanged="OnOpacityChanged" />
@@ -301,7 +320,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="粗细(px)" Style="{StaticResource SubRowTitleStyle}" />
+                                    <TextBlock Grid.Column="0" Text="{x:Bind T('Thickness')}" Style="{StaticResource SubRowTitleStyle}" />
                                     <Slider Grid.Column="1" x:Name="ThicknessSlider" Width="160"
                                             Minimum="1" Maximum="10" StepFrequency="1"
                                             ValueChanged="OnThicknessChanged" />
@@ -316,10 +335,10 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <FontIcon Grid.Column="0" Glyph="&#xE767;" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="置顶窗口时播放声音"
+                                    <TextBlock Grid.Column="1" Text="{x:Bind T('PlaySound')}"
                                                Style="{StaticResource RowTitleStyle}" />
                                     <ToggleSwitch Grid.Column="2" x:Name="SoundSwitch"
-                                                  OnContent="开" OffContent="关" MinWidth="0"
+                                                  OnContent="{x:Bind T('On')}" OffContent="{x:Bind T('Off')}" MinWidth="0"
                                                   VerticalAlignment="Center"
                                                   Toggled="OnSoundToggled" />
                                 </Grid>
@@ -332,7 +351,7 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="WinAbove" Style="{StaticResource PageTitleStyle}" />
                                 <TextBlock Text="{x:Bind AboutVersionText}" Style="{StaticResource RowDescriptionStyle}" />
-                                <TextBlock Text="一个轻量、独立的窗口置顶工具：全局快捷键、屏幕拾取、标题栏菜单、彩色边框、托盘管理。"
+                                <TextBlock Text="{x:Bind T('AboutDesc')}"
                                            Style="{StaticResource RowDescriptionStyle}" />
                             </StackPanel>
                         </Border>

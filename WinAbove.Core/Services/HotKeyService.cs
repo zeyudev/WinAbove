@@ -3,7 +3,6 @@ using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>全局热键（挂在宿主窗口上，WM_HOTKEY 经 WindowMessageSource 分发）。</summary>
 public sealed class HotKeyService
 {
     private const int HotKeyId = 1;
@@ -12,7 +11,6 @@ public sealed class HotKeyService
     private nint _hostWindow;
     private bool _registered;
 
-    /// <summary>热键触发（在宿主窗口消息线程上回调）。</summary>
     public event Action? Activated;
 
     public HotKeyService(WindowMessageSource messageSource)
@@ -21,7 +19,6 @@ public sealed class HotKeyService
         _messageSource.AddHandler(OnWindowMessage);
     }
 
-    /// <summary>注册（覆盖旧的）全局热键；返回 false 表示被其他程序占用。</summary>
     public bool Register(nint hostWindow, uint modifiers, uint virtualKey)
     {
         Unregister();

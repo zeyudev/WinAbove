@@ -4,12 +4,8 @@ using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 从 Assets\Logo.ico 加载系统托盘小图标（HICON）。
-/// </summary>
 public static class TrayIconFactory
 {
-    /// <summary>按系统小图标尺寸从 ICO 文件加载 HICON，失败返回 0。</summary>
     public static nint CreateIcon(string iconPath)
     {
         if (string.IsNullOrWhiteSpace(iconPath) || !File.Exists(iconPath))

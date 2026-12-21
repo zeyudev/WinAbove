@@ -5,10 +5,6 @@ using WinAbove.Core.Models;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 窗口置顶服务：基于 SetWindowPos(HWND_Above) 切换置顶，记录原 Z-Order 并支持还原。
-/// 不负责边框绘制（由 BorderOverlayService 承担），只维护并广播置顶状态。
-/// </summary>
 public sealed class AboveService
 {
     private const uint PositionOnlyFlags = (uint)(User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
@@ -16,14 +12,10 @@ public sealed class AboveService
 
     private readonly Dictionary<nint, WindowSnapshot> _pinnedWindows = [];
 
-    /// <summary>窗口被置顶后触发（发起调用的线程）。</summary>
     public event Action<nint>? WindowPinned;
 
-    /// <summary>窗口被取消置顶后触发（发起调用的线程）。</summary>
     public event Action<nint>? WindowUnpinned;
 
-    /// <summary>切换指定窗口的置顶状态。</summary>
-    /// <returns>切换后该窗口是否处于置顶。</returns>
     public bool Toggle(nint windowHandle)
     {
         if (windowHandle == 0)
@@ -37,7 +29,6 @@ public sealed class AboveService
             : Pin(windowHandle);
     }
 
-    /// <summary>查询窗口是否处于 Above 层。</summary>
     public bool IsAbove(nint windowHandle)
     {
         if (windowHandle == 0)
@@ -49,11 +40,9 @@ public sealed class AboveService
         return extendedStyle != 0 && (extendedStyle & User32.WS_EX_Above) != 0;
     }
 
-    /// <summary>窗口是否由本服务标记为置顶（窗口属性，重启后仍可识别）。</summary>
     public bool IsPinned(nint windowHandle)
         => windowHandle != 0 && User32.GetProp(windowHandle, PinnedPropertyName) != 0;
 
-    /// <summary>置顶指定窗口并记录其原 Z-Order。</summary>
     public bool Pin(nint windowHandle)
     {
         if (windowHandle == 0)
@@ -78,7 +67,6 @@ public sealed class AboveService
         return true;
     }
 
-    /// <summary>取消所有置顶并还原各窗口的原 Z-Order（退出清理用）。</summary>
     public void UnpinAll()
     {
         List<nint> windows = [.. _pinnedWindows.Keys];
@@ -88,7 +76,6 @@ public sealed class AboveService
         }
     }
 
-    /// <summary>取消置顶并尝试还原到原 Z-Order 位置。</summary>
     public bool Unpin(nint windowHandle)
     {
         if (windowHandle == 0)

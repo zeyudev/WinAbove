@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace WinAbove.Core.Interop;
 
-/// <summary>gdi32.dll 互操作声明（边框覆盖层的分层位图）。</summary>
 public static partial class Gdi32
 {
     private const string Library = "gdi32.dll";
@@ -45,7 +44,6 @@ public static partial class Gdi32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool DeleteObject(nint hObject);
 
-    /// <summary>创建可直接写入像素的 32bpp DIB。</summary>
     [LibraryImport(Library, EntryPoint = "CreateDIBSection")]
     public static unsafe partial nint CreateDIBSection(
         nint hdc,
@@ -54,4 +52,13 @@ public static partial class Gdi32
         void** ppvBits,
         nint hSection,
         uint dwOffset);
+
+    [LibraryImport(Library, EntryPoint = "SetTextColor")]
+    public static partial uint SetTextColor(nint hdc, uint color);
+
+    [LibraryImport(Library, EntryPoint = "SetBkMode")]
+    public static partial int SetBkMode(nint hdc, int mode);
+
+    [LibraryImport(Library, EntryPoint = "DrawTextW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int DrawText(nint hdc, string text, int count, ref RECT rect, uint format);
 }

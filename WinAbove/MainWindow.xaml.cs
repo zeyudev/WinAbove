@@ -22,12 +22,13 @@ public sealed partial class MainWindow : Window
     private bool _loadingUi;
     private bool _pendingHotKey;
     private bool _syncingStartupSwitch;
+    private bool _syncingLanguage;
     private int _startupRequestVersion;
     private uint _pendingModifiers;
     private uint _pendingVirtualKey;
     private UiDispatcherQueueTimer? _borderSettingsTimer;
     private UiDispatcherQueueTimer? _hotKeyFlyoutTimer;
-    private readonly KeyboardCaptureService _hotKeyCapture = new();
+    private readonly KeyboardCaptureService _hotKeyCapture;
 
     private App CurrentApp => (App)Application.Current;
 
@@ -37,11 +38,18 @@ public sealed partial class MainWindow : Window
         set => HotKeyButton.Content = value;
     }
 
-    public string AboutVersionText { get; } = $"版本 {typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+    public string AboutVersionText => $"{T("Version")} {typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+
+    private LocalizationService Loc => LocalizationService.Current;
+
+    private string T(string key) => Loc.GetString(key);
+
+    private string _currentSection = "General";
 
     public MainWindow()
     {
         _loadingUi = true;
+        _hotKeyCapture = new(action => DispatcherQueue.TryEnqueue(() => action()));
         InitializeComponent();
         if (File.Exists(App.IconPath))
         {
@@ -74,6 +82,15 @@ public sealed partial class MainWindow : Window
         _hotKeyCapture.Captured += OnHotKeyCaptured;
         _hotKeyCapture.Cancelled += OnHotKeyCaptureCancelled;
         _hotKeyCapture.StatusChanged += text => HotKeyStatusText.Text = text;
+        CurrentApp.LanguageApplied += OnLanguageApplied;
+    }
+
+    private void OnLanguageApplied()
+    {
+        Bindings.Update();
+        PageTitle.Text = T($"Page{_currentSection}");
+        UpdateHotKeyFlyout();
+        LoadSettingsToUi();
     }
 
     private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -84,17 +101,12 @@ public sealed partial class MainWindow : Window
         }
 
         string section = item.Tag as string ?? "General";
+        _currentSection = section;
         GeneralPanel.Visibility = section == "General" ? Visibility.Visible : Visibility.Collapsed;
         ShortcutPanel.Visibility = section == "Shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         AppearancePanel.Visibility = section == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility = section == "About" ? Visibility.Visible : Visibility.Collapsed;
-        PageTitle.Text = section switch
-        {
-            "Shortcuts" => "快捷键",
-            "Appearance" => "外观",
-            "About" => "关于",
-            _ => "常规",
-        };
+        PageTitle.Text = T($"Page{section}");
     }
 
     private void OnWindowActivated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs args)
@@ -167,6 +179,7 @@ public sealed partial class MainWindow : Window
         string colorMode = NormalizeColorMode(settings.BorderColorMode);
         SelectColorCombo(colorMode);
         UpdateColorRow(colorMode);
+        SelectLanguageCombo(settings.Language);
         UpdateHotKeyFlyout();
 
         _loadingUi = false;
@@ -183,7 +196,7 @@ public sealed partial class MainWindow : Window
     {
         PendingHotKeyText.Text = _pendingHotKey
             ? FormatHotKey(_pendingModifiers, _pendingVirtualKey)
-            : "尚未录制";
+            : T("NotRecorded");
         SaveHotKeyButton.IsEnabled = _pendingHotKey;
     }
 
@@ -243,7 +256,7 @@ public sealed partial class MainWindow : Window
         }
 
         _capturingHotKey = true;
-        HotKeyStatusText.Text = "快捷方式应以 Win / Ctrl / Alt / Shift 开头（Esc 取消）";
+        HotKeyStatusText.Text = T("CaptureHint");
         _hotKeyCapture.Start();
         if (!_hotKeyCapture.IsCapturing)
         {
@@ -256,14 +269,14 @@ public sealed partial class MainWindow : Window
         _pendingHotKey = true;
         _pendingModifiers = modifiers;
         _pendingVirtualKey = virtualKey;
-        HotKeyStatusText.Text = "已录制；可继续按新组合覆盖，点击“保存”生效。";
+        HotKeyStatusText.Text = T("Recorded");
         UpdateHotKeyFlyout();
     }
 
     private void OnHotKeyCaptureCancelled()
     {
         _capturingHotKey = false;
-        HotKeyStatusText.Text = "已取消录制。";
+        HotKeyStatusText.Text = T("CaptureCancelled");
         UpdateHotKeyFlyout();
     }
 
@@ -302,7 +315,7 @@ public sealed partial class MainWindow : Window
         _pendingHotKey = true;
         _pendingModifiers = defaults.HotKeyModifiers;
         _pendingVirtualKey = defaults.HotKeyVirtualKey;
-        HotKeyStatusText.Text = "已填入默认快捷键；可继续按键覆盖，点击“保存”生效。";
+        HotKeyStatusText.Text = T("DefaultFilled");
         UpdateHotKeyFlyout();
     }
 
@@ -322,7 +335,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        ShowHotKeyError("注册失败：该组合可能被其他程序占用，已保留原快捷键。");
+        ShowHotKeyError(T("RegisterFailed"));
     }
 
     private void OnCancelHotKeyClicked(object sender, RoutedEventArgs e)
@@ -446,6 +459,7 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowClosed(object sender, Microsoft.UI.Xaml.WindowEventArgs args)
     {
+        CurrentApp.LanguageApplied -= OnLanguageApplied;
         _hotKeyFlyoutTimer?.Stop();
         _hotKeyCapture.Dispose();
         if (_borderSettingsTimer?.IsRunning == true)
@@ -488,6 +502,40 @@ public sealed partial class MainWindow : Window
         }
 
         _loadingUi = wasLoading;
+    }
+
+    private void SelectLanguageCombo(string language)
+    {
+        _syncingLanguage = true;
+        for (int i = 0; i < LanguageCombo.Items.Count; i++)
+        {
+            if (LanguageCombo.Items[i] is ComboBoxItem item
+                && string.Equals(item.Tag as string, language, StringComparison.Ordinal))
+            {
+                LanguageCombo.SelectedIndex = i;
+                break;
+            }
+        }
+
+        _syncingLanguage = false;
+    }
+
+    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi || _syncingLanguage || LanguageCombo.SelectedItem is not ComboBoxItem item)
+        {
+            return;
+        }
+
+        string language = item.Tag as string ?? LocalizationService.LanguageSystem;
+        if (string.Equals(CurrentApp.Settings.Language, language, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        CurrentApp.Settings.Language = language;
+        CurrentApp.ApplyLanguage();
+        SaveSettings();
     }
 
     private void UpdateColorRow(string mode)

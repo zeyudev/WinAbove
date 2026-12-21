@@ -5,9 +5,6 @@ using Windows.ApplicationModel;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 开机自启动：打包版使用 MSIX startupTask，免安装版使用当前用户的 Run 注册表项。
-/// </summary>
 public sealed class StartupService
 {
     private const string TaskId = "WinAboveStartup";
@@ -30,7 +27,6 @@ public sealed class StartupService
         }
     }
 
-    /// <summary>当前是否已启用开机自启动。</summary>
     public async Task<bool> GetEnabledAsync()
     {
         if (!IsPackaged)
@@ -49,7 +45,6 @@ public sealed class StartupService
         }
     }
 
-    /// <summary>启用或禁用开机自启动，返回最终的启用状态。</summary>
     public async Task<bool> SetEnabledAsync(bool enable)
     {
         if (!IsPackaged)

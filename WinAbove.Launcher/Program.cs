@@ -3,8 +3,14 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-const string Version = "1.0.14";
+const string Version = "1.1.0";
 const string ResourceName = "WinAbove.Launcher.payload.zip";
+
+// 引导程序在任何应用设置加载之前运行，按系统 UI 语言选择错误提示。
+bool chineseUi = (GetUserDefaultUILanguage() & 0x7F) == 0x04;
+string missingResourceText = chineseUi ? "缺少内嵌应用资源。" : "Missing embedded application resources.";
+string extractFailedText = chineseUi ? "解压应用失败：" : "Failed to extract the app: ";
+string startFailedText = chineseUi ? "启动应用失败：" : "Failed to start the app: ";
 
 string appRoot = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -27,7 +33,7 @@ if (!ready)
         using Stream? payload = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName);
         if (payload is null)
         {
-            throw new InvalidOperationException("缺少内嵌应用资源。");
+            throw new InvalidOperationException(missingResourceText);
         }
 
         using var archive = new ZipArchive(payload, ZipArchiveMode.Read);
@@ -57,7 +63,7 @@ if (!ready)
 
         if (!File.Exists(appExe))
         {
-            ShowError($"解压应用失败：{exception.Message}");
+            ShowError(extractFailedText + exception.Message);
             return;
         }
     }
@@ -69,7 +75,7 @@ try
 }
 catch (Exception exception)
 {
-    ShowError($"启动应用失败：{exception.Message}");
+    ShowError(startFailedText + exception.Message);
 }
 
 static void ShowError(string message)
@@ -77,3 +83,6 @@ static void ShowError(string message)
 
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 static extern int MessageBoxW(nint hWnd, string text, string caption, uint type);
+
+[DllImport("kernel32.dll", EntryPoint = "GetUserDefaultUILanguage")]
+static extern ushort GetUserDefaultUILanguage();

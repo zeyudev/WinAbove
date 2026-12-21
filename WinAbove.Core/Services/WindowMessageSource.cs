@@ -5,10 +5,6 @@ using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 在宿主窗口 HWND 上做一次 GWLP_WNDPROC 子类化，把消息分发给多个处理器
-/// （托盘、热键共用同一入口，避免多层子类化互相覆盖）。
-/// </summary>
 public sealed class WindowMessageSource : IDisposable
 {
     public delegate bool MessageHandler(nint hwnd, uint msg, nint wParam, nint lParam);
@@ -24,7 +20,6 @@ public sealed class WindowMessageSource : IDisposable
         _windowProcedure = Dispatch;
     }
 
-    /// <summary>子类化宿主窗口。</summary>
     public void Attach(nint hostWindow)
     {
         if (_disposed || _hostWindow != 0 || hostWindow == 0)

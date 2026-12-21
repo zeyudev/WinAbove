@@ -5,11 +5,6 @@ using WinAbove.Core.Models;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 单个被置顶窗口的彩色边框覆盖层：纯 Win32 分层窗口，
-/// 用 UpdateLayeredWindow 逐像素 alpha 绘制边框环，点击穿透、不抢焦点、不进 Alt-Tab。
-/// 位置/尺寸使用屏幕物理像素。
-/// </summary>
 public sealed class BorderOverlayService
 {
     private const string ClassName = "WinAbove_BorderOverlay";
@@ -17,7 +12,8 @@ public sealed class BorderOverlayService
     private const byte AC_SRC_OVER = 0;
     private const byte AC_SRC_ALPHA = 1;
     private const uint PositionFlags = (uint)(User32.SWP_NOREDRAW | User32.SWP_NOACTIVATE);
-    private const long ContinuousRefreshMs = 50;
+
+    private const long DwmRefreshMs = 1000;
 
     private static readonly User32.WndProc OverlayWindowProcedure = DefWindowProcShim;
     private static readonly nint ModuleHandle = User32.GetModuleHandle(0);
@@ -38,7 +34,8 @@ public sealed class BorderOverlayService
     private int _thicknessPx = 8;
     private int _alphaPercent = 100;
     private nint _target;
-    private long _lastRefreshTick;
+    private long _lastDwmQueryTick;
+    private bool _insetsValid;
     private int _insetLeft;
     private int _insetTop;
     private int _insetRight;
@@ -50,15 +47,14 @@ public sealed class BorderOverlayService
     private int _lastWidth;
     private int _lastHeight;
 
-    /// <summary>绑定目标窗口并显示边框。</summary>
     public void Attach(nint target)
     {
         _target = target;
+        _insetsValid = false;
         EnsureWindow();
         Refresh();
     }
 
-    /// <summary>应用当前设置（颜色 / 粗细 / 不透明度）。</summary>
     public void ApplyStyle(AppSettings settings)
     {
         if (settings.TryGetBorderColor(out byte red, out byte green, out byte blue))
@@ -74,7 +70,6 @@ public sealed class BorderOverlayService
         Repaint();
     }
 
-    /// <summary>选取阶段的预览样式（与已置顶边框区分：更细、更透明）。</summary>
     public void ApplyPreviewStyle(AppSettings settings)
     {
         if (settings.TryGetBorderColor(out byte red, out byte green, out byte blue))
@@ -90,7 +85,6 @@ public sealed class BorderOverlayService
         Repaint();
     }
 
-    /// <summary>跟随目标窗口位置/大小；目标最小化或已销毁时隐藏。</summary>
     public void Refresh()
     {
         if (_hwnd == 0 || _target == 0)
@@ -148,8 +142,9 @@ public sealed class BorderOverlayService
     }
 
     /// <summary>
-    /// 取目标可见边界。连续刷新（拖动中）时 DWM 的扩展边框可能滞后于窗口真实位置，
-    /// 因此改用 GetWindowRect 加缓存的边框内缩量；静止或尺寸变化后重新向 DWM 取值。
+    /// 取目标可见边界：GetWindowRect 加缓存的边框内缩量。
+    /// 内缩量只在窗口尺寸变化或缓存过期时向 DWM 重新取值——DWM 查询是跨进程同步调用，
+    /// 若每次刷新都查（拖动中每 100ms 一次）会让 UI 线程周期性卡顿。
     /// </summary>
     private bool TryGetFrameBounds(out RECT bounds)
     {
@@ -160,31 +155,33 @@ public sealed class BorderOverlayService
         }
 
         long now = Environment.TickCount64;
-        bool continuous = now - _lastRefreshTick < ContinuousRefreshMs;
-        _lastRefreshTick = now;
-        if (continuous && _frameWidth == window.Width && _frameHeight == window.Height)
+        bool sizeUnchanged = _insetsValid && _frameWidth == window.Width && _frameHeight == window.Height;
+        if (!sizeUnchanged || now - _lastDwmQueryTick >= DwmRefreshMs)
         {
-            bounds = new RECT { Left = window.Left + _insetLeft, Top = window.Top + _insetTop, Right = window.Right - _insetRight, Bottom = window.Bottom - _insetBottom };
-            return bounds.Right > bounds.Left && bounds.Bottom > bounds.Top;
+            _lastDwmQueryTick = now;
+            _insetLeft = _insetTop = _insetRight = _insetBottom = 0;
+            if (DwmApi.DwmGetWindowAttribute(_target, DwmApi.DWMWA_EXTENDED_FRAME_BOUNDS, out RECT frame, (uint)Marshal.SizeOf<RECT>()) == 0
+                && frame.Right > frame.Left && frame.Bottom > frame.Top)
+            {
+                _insetLeft = frame.Left - window.Left;
+                _insetTop = frame.Top - window.Top;
+                _insetRight = window.Right - frame.Right;
+                _insetBottom = window.Bottom - frame.Bottom;
+            }
+
+            _frameWidth = window.Width;
+            _frameHeight = window.Height;
+            _insetsValid = true;
         }
 
-        _insetLeft = _insetTop = _insetRight = _insetBottom = 0;
-        if (DwmApi.DwmGetWindowAttribute(_target, DwmApi.DWMWA_EXTENDED_FRAME_BOUNDS, out bounds, (uint)Marshal.SizeOf<RECT>()) == 0
-            && bounds.Right > bounds.Left && bounds.Bottom > bounds.Top)
+        bounds = new RECT
         {
-            _insetLeft = bounds.Left - window.Left;
-            _insetTop = bounds.Top - window.Top;
-            _insetRight = window.Right - bounds.Right;
-            _insetBottom = window.Bottom - bounds.Bottom;
-        }
-        else
-        {
-            bounds = window;
-        }
-
-        _frameWidth = window.Width;
-        _frameHeight = window.Height;
-        return true;
+            Left = window.Left + _insetLeft,
+            Top = window.Top + _insetTop,
+            Right = window.Right - _insetRight,
+            Bottom = window.Bottom - _insetBottom,
+        };
+        return bounds.Right > bounds.Left && bounds.Bottom > bounds.Top;
     }
 
     public void Hide()
@@ -197,7 +194,6 @@ public sealed class BorderOverlayService
         _visible = false;
     }
 
-    /// <summary>销毁覆盖层窗口与 GDI 资源。</summary>
     public void Close()
     {
         ReleaseSurface();
@@ -210,6 +206,7 @@ public sealed class BorderOverlayService
         _target = 0;
         _visible = false;
         _styleDirty = false;
+        _insetsValid = false;
         _lastX = _lastY = _lastWidth = _lastHeight = 0;
     }
 
@@ -287,7 +284,6 @@ public sealed class BorderOverlayService
         Repaint();
     }
 
-    /// <summary>逐像素写入边框环（预乘 alpha）。</summary>
     private void Repaint()
     {
         if (_dib == 0 || _width <= 0 || _height <= 0)

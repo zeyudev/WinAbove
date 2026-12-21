@@ -6,7 +6,7 @@ English: [README.en.md](README.en.md)
 
 ## 功能
 
-- 全局快捷键 `Shift + Alt + W` 置顶/取消置顶当前窗口
+- 全局快捷键 `Win + Shift + W` 置顶/取消置顶当前窗口
 - 托盘右键进入拾取模式，点击目标窗口即可置顶
 - 已置顶窗口显示彩色边框，可自定义颜色、透明度和粗细
 - 可选标题栏右键菜单、游戏模式、提示音和开机自启动
@@ -14,7 +14,7 @@ English: [README.en.md](README.en.md)
 
 ## 使用
 
-下载 `WinAbove-1.0.14-win-x64.exe`，双击运行。首次运行会自动解压到 `%LOCALAPPDATA%\WinAbove\app`，无需手动安装运行时。
+下载 `WinAbove-1.1.0-win-x64.exe`，双击运行。首次运行会自动解压到 `%LOCALAPPDATA%\WinAbove\app`，无需手动安装运行时。
 
 - 单击托盘图标：打开设置
 - 右键托盘图标：置顶窗口、取消全部置顶、退出
@@ -35,6 +35,6 @@ dotnet publish WinAbove/WinAbove.csproj -c Release -p:PublishProfile=win-x64-por
 
 ## 版本与许可
 
-当前版本：`1.0.14`。发布记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本：`1.1.0`。发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 本项目采用 MIT 许可证，详见 [LICENSE.txt](LICENSE.txt)。

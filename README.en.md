@@ -6,7 +6,7 @@ A lightweight, standalone always-on-top utility for Windows. No PowerToys or oth
 
 ## Features
 
-- Global shortcut `Shift + Alt + W` to pin or unpin the active window
+- Global shortcut `Win + Shift + W` to pin or unpin the active window
 - Tray-based screen picker: right-click the tray icon, then click a window
 - Colored border around pinned windows, with customizable color, opacity, and thickness
 - Optional title-bar menu, game mode, sound feedback, and start on login
@@ -14,7 +14,7 @@ A lightweight, standalone always-on-top utility for Windows. No PowerToys or oth
 
 ## Usage
 
-Download `WinAbove-1.0.14-win-x64.exe` and run it. On first launch it extracts itself to `%LOCALAPPDATA%\WinAbove\app`; no runtime installation is needed.
+Download `WinAbove-1.1.0-win-x64.exe` and run it. On first launch it extracts itself to `%LOCALAPPDATA%\WinAbove\app`; no runtime installation is needed.
 
 - Left-click the tray icon: open settings
 - Right-click the tray icon: pick a window, unpin all, or exit
@@ -35,6 +35,6 @@ The single-file executable is produced by the `WinAbove.Launcher` project, which
 
 ## Version and license
 
-Current version: `1.0.14`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Current version: `1.1.0`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 Licensed under the MIT License. See [LICENSE.txt](LICENSE.txt).

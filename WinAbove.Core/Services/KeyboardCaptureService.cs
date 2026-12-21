@@ -5,9 +5,6 @@ using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Services;
 
-/// <summary>
-/// 录制快捷键：用低级键盘钩子捕获组合键，避免 Win 键弹出开始菜单或焦点丢失导致录制失败。
-/// </summary>
 public sealed class KeyboardCaptureService : IDisposable
 {
     private const int WH_KEYBOARD_LL = 13;
@@ -59,6 +56,7 @@ public sealed class KeyboardCaptureService : IDisposable
     private static readonly LowLevelKeyboardProc HookCallback = OnLowLevelKeyboard;
     private static KeyboardCaptureService? _active;
 
+    private readonly Action<Action> _post;
     private nint _hook;
     private bool _disposed;
     private bool _ctrl;
@@ -71,9 +69,10 @@ public sealed class KeyboardCaptureService : IDisposable
     public event Action? Cancelled;
     public event Action<string>? StatusChanged;
 
+    public KeyboardCaptureService(Action<Action> post) => _post = post;
+
     public bool IsCapturing => _hook != 0;
 
-    /// <summary>开始录制；录制期间会吞掉按键，避免触发开始菜单或其它程序。</summary>
     public void Start()
     {
         if (_disposed || _hook != 0)
@@ -85,24 +84,26 @@ public sealed class KeyboardCaptureService : IDisposable
         _downKeys.Clear();
         _active = this;
         nint module = GetModuleHandle(0);
-        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, HookCallback, module, 0);
-        if (_hook == 0)
+        InputHookThread.Invoke(() =>
         {
-            nint fallback = Marshal.GetHINSTANCE(typeof(KeyboardCaptureService).Module);
-            if (fallback != 0 && fallback != module)
+            _hook = SetWindowsHookEx(WH_KEYBOARD_LL, HookCallback, module, 0);
+            if (_hook == 0)
             {
-                _hook = SetWindowsHookEx(WH_KEYBOARD_LL, HookCallback, fallback, 0);
+                nint fallback = Marshal.GetHINSTANCE(typeof(KeyboardCaptureService).Module);
+                if (fallback != 0 && fallback != module)
+                {
+                    _hook = SetWindowsHookEx(WH_KEYBOARD_LL, HookCallback, fallback, 0);
+                }
             }
-        }
+        });
 
         if (_hook == 0)
         {
             _active = null;
-            StatusChanged?.Invoke("录制快捷键失败，请重试");
+            StatusChanged?.Invoke(LocalizationService.Current.GetString("CaptureFailed"));
         }
     }
 
-    /// <summary>取消录制。</summary>
     public void Cancel() => Finish(Cancelled);
 
     private static nint OnLowLevelKeyboard(int nCode, nint wParam, nint lParam)
@@ -121,7 +122,7 @@ public sealed class KeyboardCaptureService : IDisposable
 
                 if (vk == VK_ESCAPE)
                 {
-                    service.Finish(service.Cancelled);
+                    service.RequestCancel();
                     return 1;
                 }
 
@@ -133,11 +134,12 @@ public sealed class KeyboardCaptureService : IDisposable
                 uint modifiers = service.GetModifiers();
                 if (modifiers == 0)
                 {
-                    service.StatusChanged?.Invoke("快捷键应以 Win / Ctrl / Alt / Shift 开头");
+                    service._post(() => service.StatusChanged?.Invoke(LocalizationService.Current.GetString("HotKeyNeedsModifier")));
                 }
                 else
                 {
-                    service.Captured?.Invoke(modifiers | (uint)User32.MOD_NOREPEAT, vk);
+                    uint hotKey = modifiers | (uint)User32.MOD_NOREPEAT;
+                    service._post(() => service.Captured?.Invoke(hotKey, vk));
                 }
 
                 return 1;
@@ -209,13 +211,22 @@ public sealed class KeyboardCaptureService : IDisposable
         return modifiers;
     }
 
+    /// <summary>
+    /// 取消录制必须离开钩子回调再卸载钩子：在低级键盘钩子过程内部调用
+    /// UnhookWindowsHookEx 会卸载失败；钩子本身运行在专用线程，事件也要投回 UI 线程再触发。
+    /// </summary>
+    private void RequestCancel() => _post(Cancel);
+
     private void Finish(Action? callback)
     {
-        if (_hook != 0)
+        InputHookThread.Invoke(() =>
         {
-            UnhookWindowsHookEx(_hook);
-            _hook = 0;
-        }
+            if (_hook != 0)
+            {
+                UnhookWindowsHookEx(_hook);
+                _hook = 0;
+            }
+        });
 
         _ctrl = _alt = _shift = _win = false;
         _downKeys.Clear();
