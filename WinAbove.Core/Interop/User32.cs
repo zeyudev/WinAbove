@@ -128,6 +128,7 @@ public static partial class User32
     public const int VK_LBUTTON = 0x01;
     public const int VK_T = 0x54;
     public const int VK_W = 0x57;
+    public const int VK_A = 0x41;
     public const int WM_HOTKEY = 0x0312;
     public const int WM_ENTERSIZEMOVE = 0x0231;
     public const int WM_EXITSIZEMOVE = 0x0232;

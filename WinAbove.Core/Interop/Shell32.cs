@@ -15,6 +15,7 @@ public static partial class Shell32
     public const uint NIF_ICON = 0x0000_0002;
     public const uint NIF_TIP = 0x0000_0004;
     public const uint NIF_SHOWTIP = 0x0000_0080;
+    public const uint NIF_INFO = 0x0000_0010;
 
     public const int IconId = 1;
 
@@ -48,6 +49,24 @@ public static partial class Shell32
             }
 
             szTip[length] = '\0';
+        }
+
+        public void SetInfo(string title, string text)
+        {
+            for (int i = 0; i < 63 && i < title.Length; i++)
+            {
+                szInfoTitle[i] = title[i];
+            }
+
+            szInfoTitle[Math.Min(63, title.Length)] = '\0';
+
+            int length = Math.Min(text.Length, 255);
+            for (int i = 0; i < length; i++)
+            {
+                szInfo[i] = text[i];
+            }
+
+            szInfo[length] = '\0';
         }
     }
 

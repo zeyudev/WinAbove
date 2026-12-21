@@ -87,6 +87,17 @@ public sealed class SettingsService
             if (settings.HotKeyModifiers == oldDefault && settings.HotKeyVirtualKey == (uint)User32.VK_W)
             {
                 settings.HotKeyModifiers = (uint)(User32.MOD_WIN | User32.MOD_SHIFT | User32.MOD_NOREPEAT);
+                settings.HotKeyVirtualKey = (uint)User32.VK_W;
+            }
+        }
+
+        if (settings.SettingsVersion < 6)
+        {
+            // v1.1.0 的默认 Win+Shift+W 在部分系统上与其它软件冲突，统一迁移到 Win+Shift+A。
+            uint winShift = (uint)(User32.MOD_WIN | User32.MOD_SHIFT | User32.MOD_NOREPEAT);
+            if (settings.HotKeyModifiers == winShift && settings.HotKeyVirtualKey == (uint)User32.VK_W)
+            {
+                settings.HotKeyVirtualKey = (uint)User32.VK_A;
             }
         }
 

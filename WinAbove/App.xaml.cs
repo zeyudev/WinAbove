@@ -131,7 +131,12 @@ public partial class App : Application
 
         _trayIcon.Attach(HostWindow, "WinAbove", IconPath);
 
-        ApplyHotKeyRegistration();
+        if (!ApplyHotKeyRegistration())
+        {
+            LocalizationService loc = LocalizationService.Current;
+            _trayIcon.ShowBalloon(loc.GetString("HotKeyConflictTitle"), loc.GetString("HotKeyConflictBody"));
+        }
+
         ApplySystemMenuRegistration();
     }
 

@@ -74,6 +74,8 @@ public sealed class LocalizationService
         ["DefaultFilled"] = "已填入默认快捷键；可继续按键覆盖，点击“保存”生效。",
         ["RegisterFailed"] = "注册失败：该组合可能被其他程序占用，已保留原快捷键。",
         ["PickHint"] = "左键选中置顶 · 右键取消拾取",
+        ["HotKeyConflictTitle"] = "快捷键被占用",
+        ["HotKeyConflictBody"] = "快捷键已被其他程序占用，请在设置中更换。",
     };
 
     private static readonly Dictionary<string, string> English = new(StringComparer.Ordinal)
@@ -131,6 +133,8 @@ public sealed class LocalizationService
         ["DefaultFilled"] = "Default hotkey filled in. Press a new combination to overwrite it, then click “Save” to apply.",
         ["RegisterFailed"] = "Registration failed: the combination may be in use by another program. The previous hotkey was kept.",
         ["PickHint"] = "Left-click to pin · Right-click to cancel",
+        ["HotKeyConflictTitle"] = "Shortcut in use",
+        ["HotKeyConflictBody"] = "The shortcut is used by another program. Change it in Settings.",
     };
 
     private static readonly Lazy<LocalizationService> Instance = new(() => new LocalizationService());

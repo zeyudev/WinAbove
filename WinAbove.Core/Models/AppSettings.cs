@@ -9,13 +9,13 @@ public sealed class AppSettings
     public const string BorderColorModeSystem = "System";
     public const string BorderColorModeCustom = "Custom";
 
-    public const int CurrentSettingsVersion = 5;
+    public const int CurrentSettingsVersion = 6;
 
     public int SettingsVersion { get; set; } = CurrentSettingsVersion;
 
     public uint HotKeyModifiers { get; set; } = (uint)(User32.MOD_WIN | User32.MOD_SHIFT | User32.MOD_NOREPEAT);
 
-    public uint HotKeyVirtualKey { get; set; } = (uint)User32.VK_W;
+    public uint HotKeyVirtualKey { get; set; } = (uint)User32.VK_A;
 
     public bool BorderEnabled { get; set; } = true;
 

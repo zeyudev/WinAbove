@@ -6,7 +6,7 @@ A lightweight, standalone always-on-top utility for Windows. No PowerToys or oth
 
 ## Features
 
-- Global shortcut `Win + Shift + W` to pin or unpin the active window
+- Global shortcut `Win + Shift + A` to pin or unpin the active window
 - Tray-based screen picker: right-click the tray icon, then click a window
 - Colored border around pinned windows, with customizable color, opacity, and thickness
 - Optional title-bar menu, game mode, sound feedback, and start on login
@@ -14,7 +14,7 @@ A lightweight, standalone always-on-top utility for Windows. No PowerToys or oth
 
 ## Usage
 
-Download `WinAbove-1.1.0-win-x64.exe` and run it. On first launch it extracts itself to `%LOCALAPPDATA%\WinAbove\app`; no runtime installation is needed.
+Download `WinAbove-1.1.1-win-x64.exe` and run it. On first launch it extracts itself to `%LOCALAPPDATA%\WinAbove\app`; no runtime installation is needed.
 
 - Left-click the tray icon: open settings
 - Right-click the tray icon: pick a window, unpin all, or exit
@@ -31,10 +31,17 @@ dotnet build WinAbove.slnx -p:Platform=x64
 dotnet publish WinAbove/WinAbove.csproj -c Release -p:PublishProfile=win-x64-portable
 ```
 
-The single-file executable is produced by the `WinAbove.Launcher` project, which embeds the publish output above.
+Compress the contents of `WinAbove/AppPackages/portable-x64/` into `WinAbove.Launcher/payload.zip`, then build the single-file executable:
+
+```powershell
+cd WinAbove.Launcher
+go build -ldflags "-H=windowsgui -s -w" -o WinAbove.exe .
+```
+
+The launcher is written in Go and only extracts and starts the app; it is about 32 MB.
 
 ## Version and license
 
-Current version: `1.1.0`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Current version: `1.1.1`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 Licensed under the MIT License. See [LICENSE.txt](LICENSE.txt).

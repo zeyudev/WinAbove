@@ -57,6 +57,20 @@ public sealed class TrayIconService : IDisposable
         return Shell32.Shell_NotifyIcon(Shell32.NIM_ADD, ref iconData);
     }
 
+    public void ShowBalloon(string title, string text)
+    {
+        if (_disposed || _hostWindow == 0)
+        {
+            return;
+        }
+
+        Shell32.NOTIFYICONDATA iconData = CreateIconData(string.Empty);
+        iconData.uFlags = Shell32.NIF_INFO;
+        iconData.SetInfo(title, text);
+        iconData.dwInfoFlags = 0x00000003; // NIIF_WARNING
+        Shell32.Shell_NotifyIcon(Shell32.NIM_MODIFY, ref iconData);
+    }
+
     public void Dispose()
     {
         if (_disposed)
