@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using WinAbove.Core.Interop;
 
 namespace WinAbove.Core.Services;
 
@@ -13,12 +13,6 @@ public sealed class LocalizationService
     public const string LanguageChinese = "zh-CN";
     public const string LanguageEnglish = "en-US";
 
-    [DllImport("kernel32.dll", EntryPoint = "GetUserDefaultUILanguage")]
-    private static extern ushort GetUserDefaultUILanguage();
-
-    [DllImport("kernel32.dll", EntryPoint = "SetThreadUILanguage")]
-    private static extern ushort SetThreadUILanguage(ushort languageId);
-
     private static readonly Dictionary<string, string> Chinese = new(StringComparer.Ordinal)
     {
         ["TrayPinWindow"] = "置顶窗口",
@@ -28,6 +22,7 @@ public sealed class LocalizationService
         ["SystemMenuToggle"] = "置顶",
         ["CaptureFailed"] = "录制快捷键失败，请重试",
         ["HotKeyNeedsModifier"] = "快捷键应以 Win / Ctrl / Alt / Shift 开头",
+        ["WindowTitle"] = "WinAbove 设置",
         ["Version"] = "版本",
         ["NavGeneral"] = "常规",
         ["NavShortcuts"] = "快捷键",
@@ -87,6 +82,7 @@ public sealed class LocalizationService
         ["SystemMenuToggle"] = "Always on top",
         ["CaptureFailed"] = "Failed to capture the hotkey. Please try again.",
         ["HotKeyNeedsModifier"] = "The hotkey must start with Win / Ctrl / Alt / Shift",
+        ["WindowTitle"] = "WinAbove Settings",
         ["Version"] = "Version",
         ["NavGeneral"] = "General",
         ["NavShortcuts"] = "Shortcuts",
@@ -140,14 +136,8 @@ public sealed class LocalizationService
     private static readonly Lazy<LocalizationService> Instance = new(() => new LocalizationService());
 
     private Dictionary<string, string> _strings = Chinese;
-    private string _resolvedLanguage = LanguageChinese;
 
     public static LocalizationService Current => Instance.Value;
-
-    /// <summary>实际生效的语言（System 已解析为 zh-CN 或 en-US）。</summary>
-    public string ResolvedLanguage => _resolvedLanguage;
-
-    public event Action? LanguageChanged;
 
     /// <summary>
     /// 应用语言设置。除切换字符串外，还把当前线程 UI 语言设为对应语言：
@@ -160,20 +150,17 @@ public sealed class LocalizationService
         {
             LanguageChinese => LanguageChinese,
             LanguageEnglish => LanguageEnglish,
-            _ => (GetUserDefaultUILanguage() & 0x7F) == 0x04 ? LanguageChinese : LanguageEnglish,
+            _ => (User32.GetUserDefaultUILanguage() & 0x7F) == 0x04 ? LanguageChinese : LanguageEnglish,
         };
 
         _strings = resolved == LanguageEnglish ? English : Chinese;
-        _resolvedLanguage = resolved;
-        SetThreadUILanguage(resolved == LanguageEnglish ? (ushort)0x0409 : (ushort)0x0804);
-
-        LanguageChanged?.Invoke();
+        User32.SetThreadUILanguage(resolved == LanguageEnglish ? (ushort)0x0409 : (ushort)0x0804);
     }
 
     public string GetString(string key)
         => _strings.TryGetValue(key, out string? value) ? value : key;
 
-    public static bool IsKnownLanguage(string? value)
+    private static bool IsKnownLanguage(string? value)
         => value is LanguageSystem or LanguageChinese or LanguageEnglish;
 
     public static string NormalizeLanguage(string? value)

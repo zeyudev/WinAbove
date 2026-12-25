@@ -7,8 +7,6 @@ namespace WinAbove.Core.Services;
 public sealed class TrayIconService : IDisposable
 {
     private const uint TrayCallbackMessage = 0x0400 + 1; // WM_USER + 1
-    private const int WM_LBUTTONUP = 0x0202;
-    private const int WM_RBUTTONUP = 0x0205;
     private const int MenuItemOpenSettings = 1;
     private const int MenuItemToggleAbove = 2;
     private const int MenuItemUnpinAll = 3;
@@ -155,10 +153,10 @@ public sealed class TrayIconService : IDisposable
 
         switch ((int)lParam)
         {
-            case WM_LBUTTONUP:
+            case User32.WM_LBUTTONUP:
                 Clicked?.Invoke(this, EventArgs.Empty);
                 return true;
-            case WM_RBUTTONUP:
+            case User32.WM_RBUTTONUP:
                 ShowContextMenu();
                 return true;
             default:

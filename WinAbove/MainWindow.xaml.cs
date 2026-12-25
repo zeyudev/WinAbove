@@ -38,7 +38,7 @@ public sealed partial class MainWindow : Window
         set => HotKeyButton.Content = value;
     }
 
-    public string AboutVersionText => $"{T("Version")} {typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+    public string AboutVersionText => $"{T("Version")} {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
 
     private LocalizationService Loc => LocalizationService.Current;
 
@@ -51,6 +51,7 @@ public sealed partial class MainWindow : Window
         _loadingUi = true;
         _hotKeyCapture = new(action => DispatcherQueue.TryEnqueue(() => action()));
         InitializeComponent();
+        Title = T("WindowTitle");
         if (File.Exists(App.IconPath))
         {
             AppWindow.SetIcon(App.IconPath);
@@ -88,6 +89,7 @@ public sealed partial class MainWindow : Window
     private void OnLanguageApplied()
     {
         Bindings.Update();
+        Title = T("WindowTitle");
         PageTitle.Text = T($"Page{_currentSection}");
         UpdateHotKeyFlyout();
         LoadSettingsToUi();

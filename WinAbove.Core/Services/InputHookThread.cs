@@ -11,6 +11,19 @@ internal static class InputHookThread
 
     public static void Invoke(Action action) => Loop.Invoke(action);
 
+    /// <summary>在钩子线程上执行动作，已在钩子线程则直接执行。</summary>
+    public static void Run(Action action)
+    {
+        if (IsOnThread)
+        {
+            action();
+        }
+        else
+        {
+            Invoke(action);
+        }
+    }
+
     private sealed class HookLoop
     {
         private const uint WmInvoke = 0x8000 + 1;

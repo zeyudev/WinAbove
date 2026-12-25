@@ -11,7 +11,7 @@
   <Identity
     Name="16129d88-51b5-451d-85df-ce319648f449"
     Publisher="CN=WinAbove"
-    Version="1.1.1.0" />
+    Version="1.1.2.0" />
 
   <Properties>
     <DisplayName>WinAbove</DisplayName>

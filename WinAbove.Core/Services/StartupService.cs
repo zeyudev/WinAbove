@@ -10,6 +10,7 @@ public sealed class StartupService
     private const string TaskId = "WinAboveStartup";
     private const string RunValueName = "WinAbove";
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupArgument = "--startup";
 
     private static readonly bool IsPackaged = DetectPackaged();
 
@@ -80,6 +81,21 @@ public sealed class StartupService
         }
     }
 
+    /// <summary>本次进程是否由开机自启动（注册表 Run 项带 --startup 参数）。</summary>
+    public static bool IsStartupLaunch()
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 1; i < args.Length; i++)
+        {
+            if (string.Equals(args[i], StartupArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool GetRunKeyEnabled()
     {
         if (string.IsNullOrWhiteSpace(ExePath))
@@ -88,8 +104,12 @@ public sealed class StartupService
         }
 
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, false);
-        return key?.GetValue(RunValueName) is string value
-            && string.Equals(value.Trim('"'), ExePath, StringComparison.OrdinalIgnoreCase);
+        if (key?.GetValue(RunValueName) is not string value)
+        {
+            return false;
+        }
+
+        return string.Equals(value.Trim(), $"\"{ExePath}\" {StartupArgument}", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool SetRunKeyEnabled(bool enable)
@@ -104,7 +124,7 @@ public sealed class StartupService
             using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKeyPath)!;
             if (enable)
             {
-                key.SetValue(RunValueName, $"\"{ExePath}\"", RegistryValueKind.String);
+                key.SetValue(RunValueName, $"\"{ExePath}\" {StartupArgument}", RegistryValueKind.String);
             }
             else
             {

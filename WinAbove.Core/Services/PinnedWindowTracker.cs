@@ -29,18 +29,6 @@ public sealed class PinnedWindowTracker
         _callback = OnWinEvent;
     }
 
-    private static void OnHookThread(Action action)
-    {
-        if (InputHookThread.IsOnThread)
-        {
-            action();
-        }
-        else
-        {
-            InputHookThread.Invoke(action);
-        }
-    }
-
     public void Track(nint windowHandle)
     {
         if (windowHandle == 0)
@@ -88,7 +76,7 @@ public sealed class PinnedWindowTracker
         foreach (uint evt in TrackedEvents)
         {
             nint hook = 0;
-            OnHookThread(() => hook = User32.SetWinEventHook(
+            InputHookThread.Run(() => hook = User32.SetWinEventHook(
                 evt,
                 evt,
                 0,
@@ -118,7 +106,7 @@ public sealed class PinnedWindowTracker
         foreach (nint hook in hooks)
         {
             nint current = hook;
-            OnHookThread(() => User32.UnhookWinEvent(current));
+            InputHookThread.Run(() => User32.UnhookWinEvent(current));
         }
     }
 

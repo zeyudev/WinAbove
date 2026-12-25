@@ -35,18 +35,6 @@ public sealed class SystemMenuService : IDisposable
         _Above.WindowUnpinned += OnAboveChanged;
     }
 
-    private static void OnHookThread(Action action)
-    {
-        if (InputHookThread.IsOnThread)
-        {
-            action();
-        }
-        else
-        {
-            InputHookThread.Invoke(action);
-        }
-    }
-
     public void SetEnabled(bool enable)
     {
         if (_disposed || _enabled == enable)
@@ -101,7 +89,7 @@ public sealed class SystemMenuService : IDisposable
         foreach (uint evt in events)
         {
             nint hook = 0;
-            OnHookThread(() => hook = User32.SetWinEventHook(
+            InputHookThread.Run(() => hook = User32.SetWinEventHook(
                 evt,
                 evt,
                 0,
@@ -121,7 +109,7 @@ public sealed class SystemMenuService : IDisposable
         foreach (nint hook in _hooks)
         {
             nint current = hook;
-            OnHookThread(() => User32.UnhookWinEvent(current));
+            InputHookThread.Run(() => User32.UnhookWinEvent(current));
         }
 
         _hooks.Clear();
@@ -139,7 +127,7 @@ public sealed class SystemMenuService : IDisposable
         }
 
         nint hook = 0;
-        OnHookThread(() => hook = User32.SetWindowsHookEx(
+        InputHookThread.Run(() => hook = User32.SetWindowsHookEx(
             User32.WH_MOUSE_LL,
             Marshal.GetFunctionPointerForDelegate(_mouseCallback),
             User32.GetModuleHandle(0),
@@ -153,7 +141,7 @@ public sealed class SystemMenuService : IDisposable
         {
             nint hook = _mouseHook;
             _mouseHook = 0;
-            OnHookThread(() => User32.UnhookWindowsHookEx(hook));
+            InputHookThread.Run(() => User32.UnhookWindowsHookEx(hook));
         }
 
         _menuOpen = false;
@@ -312,9 +300,14 @@ public sealed class SystemMenuService : IDisposable
                 cch = (uint)menuText.Length,
             };
 
-            _ = !exists
-                ? User32.InsertMenuItemW(menu, User32.SC_CLOSE, false, ref info)
-                : User32.SetMenuItemInfoW(menu, ToggleCommand, false, ref info);
+            if (!exists)
+            {
+                User32.InsertMenuItemW(menu, User32.SC_CLOSE, false, ref info);
+            }
+            else
+            {
+                User32.SetMenuItemInfoW(menu, ToggleCommand, false, ref info);
+            }
         }
         finally
         {

@@ -59,16 +59,6 @@ public struct BLENDFUNCTION
 }
 
 [StructLayout(LayoutKind.Sequential)]
-public struct ICONINFO
-{
-    public int fIcon;
-    public int xHotspot;
-    public int yHotspot;
-    public nint hbmMask;
-    public nint hbmColor;
-}
-
-[StructLayout(LayoutKind.Sequential)]
 public struct WNDCLASSEXW
 {
     public uint cbSize;

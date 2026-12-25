@@ -14,10 +14,10 @@ English: [README.en.md](README.en.md)
 
 ## 使用
 
-下载 `WinAbove-1.1.1-win-x64.exe`，双击运行。首次运行会自动解压到 `%LOCALAPPDATA%\WinAbove\app`，无需手动安装运行时。
+下载 `WinAbove-1.1.2-win-x64.exe`，双击运行。首次运行会自动解压到 `%LOCALAPPDATA%\WinAbove\app`，无需手动安装运行时。
 
 - 单击托盘图标：打开设置
-- 右键托盘图标：置顶窗口、取消全部置顶、退出
+- 右键托盘图标：置顶窗口、取消全部置顶、设置、退出
 - 全屏游戏、UAC 窗口和任务栏不在置顶范围内
 
 ## 技术栈
@@ -42,6 +42,6 @@ go build -ldflags "-H=windowsgui -s -w" -o WinAbove.exe .
 
 ## 版本与许可
 
-当前版本：`1.1.1`。发布记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本：`1.1.2`。发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 本项目采用 MIT 许可证，详见 [LICENSE.txt](LICENSE.txt)。

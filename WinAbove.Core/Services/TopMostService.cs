@@ -62,7 +62,7 @@ public sealed class AboveService
         }
 
         User32.SetProp(windowHandle, PinnedPropertyName, 1);
-        _pinnedWindows[windowHandle] = new WindowSnapshot(windowHandle, previousWindow);
+        _pinnedWindows[windowHandle] = new WindowSnapshot(previousWindow);
         WindowPinned?.Invoke(windowHandle);
         return true;
     }

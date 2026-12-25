@@ -36,11 +36,14 @@ public static partial class User32
     [LibraryImport("kernel32.dll", EntryPoint = "GetCurrentThreadId")]
     public static partial uint GetCurrentThreadId();
 
+    [LibraryImport("kernel32.dll", EntryPoint = "GetUserDefaultUILanguage")]
+    public static partial ushort GetUserDefaultUILanguage();
+
+    [LibraryImport("kernel32.dll", EntryPoint = "SetThreadUILanguage")]
+    public static partial ushort SetThreadUILanguage(ushort languageId);
+
     [LibraryImport(Library, EntryPoint = "LoadCursorW")]
     public static partial nint LoadCursor(nint hInstance, nint lpCursorName);
-
-    [LibraryImport(Library, EntryPoint = "SetCursor")]
-    public static partial nint SetCursor(nint hCursor);
 
     // CopyCursor 是 CopyImage 的宏；LR_COPYRETURNORG 让它返回可独立销毁的副本。
     [LibraryImport(Library, EntryPoint = "CopyImage", SetLastError = true)]
@@ -300,9 +303,6 @@ public static partial class User32
     [LibraryImport(Library, EntryPoint = "RemoveMenu", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool RemoveMenu(nint hMenu, uint uPosition, uint uFlags);
-
-    [LibraryImport(Library, EntryPoint = "CreateIconIndirect")]
-    public static partial nint CreateIconIndirect(ref ICONINFO piconinfo);
 
     [LibraryImport(Library, EntryPoint = "DestroyIcon")]
     [return: MarshalAs(UnmanagedType.Bool)]

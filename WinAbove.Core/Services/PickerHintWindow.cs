@@ -159,7 +159,7 @@ public sealed class PickerHintWindow : IDisposable
     private unsafe void EnsureSurface(string text)
     {
         nint measureDc = User32.GetDC(0);
-        RECT measure = new() { Right = 0, Bottom = 0 };
+        RECT measure = default;
         Gdi32.DrawText(measureDc, text, text.Length, ref measure, DT_CALCRECT | DT_SINGLELINE);
         User32.ReleaseDC(0, measureDc);
 

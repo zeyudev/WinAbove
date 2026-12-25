@@ -122,8 +122,7 @@ public sealed class BorderOverlayService
             User32.ReleaseDC(0, screenDc);
         }
 
-        // 与 PowerToys 一致：把覆盖层放在目标窗口紧后面（边框仍在四周可见），
-        // 避免每次移动都修改 Z-Order，减少快速拖动时的拖影和闪烁。
+        // 把覆盖层放在目标窗口紧后面（边框仍在四周可见），仅位置变化时重定位。
         bool positionChanged = _lastX != destination.X || _lastY != destination.Y || _lastWidth != width || _lastHeight != height;
         if (surfaceChanged || positionChanged || !_visible)
         {

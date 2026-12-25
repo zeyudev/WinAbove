@@ -34,8 +34,6 @@ public partial class App : Application
 
     public WindowMessageSource MessageSource { get; } = new();
 
-    public WindowPickerService WindowPicker => _windowPicker;
-
     public HotKeyService HotKey { get; }
 
     public OverlayManager Overlays { get; }
@@ -83,7 +81,7 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        // 服务必须先于任何 UI 创建：控件初始化事件可能被延后触发并回调到设置处理器。
+        // 服务先于窗口创建：控件初始化事件可能被延后触发并回调到设置处理器。
         Settings = SettingsStore.Load();
         // 在任何 UI 与窗口菜单操作之前应用语言：既决定界面文本，也把 UI 线程语言
         // 设为对应值，使 GetSystemMenu 的标准项与之一致（不会插入项后由中文变英文）。
@@ -138,6 +136,12 @@ public partial class App : Application
         }
 
         ApplySystemMenuRegistration();
+
+        // 开机自启动时安静待在托盘，不弹出设置窗口；用户点托盘图标再打开。
+        if (StartupService.IsStartupLaunch())
+        {
+            _window.AppWindow.Hide();
+        }
     }
 
     /// <summary>
@@ -296,21 +300,9 @@ public partial class App : Application
         Above.Toggle(window);
     }
 
-    public async Task<bool> RefreshStartupSettingAsync()
-    {
-        bool enabled = await Startup.GetEnabledAsync();
-        Settings.StartOnStartup = enabled;
-        SettingsStore.Save(Settings);
-        return enabled;
-    }
+    public Task<bool> RefreshStartupSettingAsync() => Startup.GetEnabledAsync();
 
-    public async Task<bool> SetStartupEnabledAsync(bool enable)
-    {
-        bool applied = await Startup.SetEnabledAsync(enable);
-        Settings.StartOnStartup = applied;
-        SettingsStore.Save(Settings);
-        return applied;
-    }
+    public Task<bool> SetStartupEnabledAsync(bool enable) => Startup.SetEnabledAsync(enable);
 
     private bool IsActivationBlockedByGameMode()
         => Settings.BlockInGameMode && GameModeService.IsActive();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
 using WinAbove.Core.Models;
 using WinAbove.Core.Services;
 
@@ -175,13 +176,7 @@ public sealed class OverlayManager
         UpdateTrackTimers();
     }
 
-    private void ResolveBorderColor()
-    {
-        if (_settings.BorderColorMode == AppSettings.BorderColorModeSystem)
-        {
-            _settings.BorderColorHex = App.GetSystemAccentHex();
-        }
-    }
+    private void ResolveBorderColor() => ((App)Application.Current).RefreshSystemAccentColor();
 
     private void OnWindowUnpinned(nint window)
     {

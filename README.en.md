@@ -14,10 +14,10 @@ A lightweight, standalone always-on-top utility for Windows. No PowerToys or oth
 
 ## Usage
 
-Download `WinAbove-1.1.1-win-x64.exe` and run it. On first launch it extracts itself to `%LOCALAPPDATA%\WinAbove\app`; no runtime installation is needed.
+Download `WinAbove-1.1.2-win-x64.exe` and run it. On first launch it extracts itself to `%LOCALAPPDATA%\WinAbove\app`; no runtime installation is needed.
 
 - Left-click the tray icon: open settings
-- Right-click the tray icon: pick a window, unpin all, or exit
+- Right-click the tray icon: pick a window, unpin all, open settings, or exit
 - Fullscreen games, UAC windows, and the taskbar are not supported
 
 ## Tech stack
@@ -42,6 +42,6 @@ The launcher is written in Go and only extracts and starts the app; it is about 
 
 ## Version and license
 
-Current version: `1.1.1`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Current version: `1.1.2`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 Licensed under the MIT License. See [LICENSE.txt](LICENSE.txt).

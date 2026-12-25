@@ -26,22 +26,7 @@ public sealed class KeyboardCaptureService : IDisposable
     private const uint VK_LWIN = 0x5B;
     private const uint VK_RWIN = 0x5C;
 
-#pragma warning disable SYSLIB1054 // 钩子回调需要委托封送
     private delegate nint LowLevelKeyboardProc(int nCode, nint wParam, nint lParam);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern nint SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, nint hMod, uint dwThreadId);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UnhookWindowsHookEx(nint hhk);
-
-    [DllImport("user32.dll")]
-    private static extern nint CallNextHookEx(nint hhk, int nCode, nint wParam, nint lParam);
-
-    [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern nint GetModuleHandle(nint lpModuleName);
-#pragma warning restore SYSLIB1054
 
     [StructLayout(LayoutKind.Sequential)]
     private struct KeyboardHookStruct
@@ -54,6 +39,7 @@ public sealed class KeyboardCaptureService : IDisposable
     }
 
     private static readonly LowLevelKeyboardProc HookCallback = OnLowLevelKeyboard;
+    private static readonly nint HookCallbackPointer = Marshal.GetFunctionPointerForDelegate(HookCallback);
     private static KeyboardCaptureService? _active;
 
     private readonly Action<Action> _post;
@@ -83,16 +69,16 @@ public sealed class KeyboardCaptureService : IDisposable
         _ctrl = _alt = _shift = _win = false;
         _downKeys.Clear();
         _active = this;
-        nint module = GetModuleHandle(0);
+        nint module = User32.GetModuleHandle(0);
         InputHookThread.Invoke(() =>
         {
-            _hook = SetWindowsHookEx(WH_KEYBOARD_LL, HookCallback, module, 0);
+            _hook = User32.SetWindowsHookEx(WH_KEYBOARD_LL, HookCallbackPointer, module, 0);
             if (_hook == 0)
             {
                 nint fallback = Marshal.GetHINSTANCE(typeof(KeyboardCaptureService).Module);
                 if (fallback != 0 && fallback != module)
                 {
-                    _hook = SetWindowsHookEx(WH_KEYBOARD_LL, HookCallback, fallback, 0);
+                    _hook = User32.SetWindowsHookEx(WH_KEYBOARD_LL, HookCallbackPointer, fallback, 0);
                 }
             }
         });
@@ -154,7 +140,7 @@ public sealed class KeyboardCaptureService : IDisposable
             }
         }
 
-        return CallNextHookEx(_active?._hook ?? 0, nCode, wParam, lParam);
+        return User32.CallNextHookEx(_active?._hook ?? 0, nCode, wParam, lParam);
     }
 
     private bool TrackModifier(uint vk, bool down)
@@ -223,7 +209,7 @@ public sealed class KeyboardCaptureService : IDisposable
         {
             if (_hook != 0)
             {
-                UnhookWindowsHookEx(_hook);
+                User32.UnhookWindowsHookEx(_hook);
                 _hook = 0;
             }
         });

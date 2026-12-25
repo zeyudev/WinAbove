@@ -33,8 +33,6 @@ public sealed class AppSettings
 
     public bool ShowInSystemMenu { get; set; } = true;
 
-    public bool StartOnStartup { get; set; }
-
     public string Language { get; set; } = Services.LocalizationService.LanguageSystem;
 
     public bool TryGetBorderColor(out byte red, out byte green, out byte blue)

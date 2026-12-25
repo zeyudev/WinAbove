@@ -1,6 +1,6 @@
 # WinAbove 架构规范
 ## 目标
-轻量独立版 PowerToys AlwaysOnTop：仅实现窗口置顶、彩色边框、全局热键(Win+Ctrl+T)、托盘管理。
+轻量独立版 PowerToys AlwaysOnTop：仅实现窗口置顶、彩色边框、全局热键(Win+Shift+A)、托盘管理。
 ## 分层
 - WinAbove (App): WinUI 3 宿主、托盘、UI边框(Overlay)。
 - WinAbove.Core: 纯 C# 逻辑、Win32 P/Invoke (User32/Kernel32)。
